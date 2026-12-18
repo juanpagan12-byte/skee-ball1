@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Modern Foldable Skee-Ball</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           Base Reset & Modern Boutique Arcade Styling
+           ========================================================= */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #141210;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            touch-action: none;
+            color: #f5f2eb;
+        }
+
+        #app-shell {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: #141210;
+        }
+
+        #game-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+
+        /* Glassmorphic Modern UI Chrome */
+        .glass-pill {
+            background: rgba(20, 18, 16, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+
+        .led-text {
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+        }
+
+        /* Subtle Flex Mode Badge Pulse */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.75; box-shadow: 0 0 8px rgba(34, 211, 238, 0.35); }
+            50% { opacity: 1; box-shadow: 0 0 14px rgba(34, 211, 238, 0.75); }
+        }
+        .flex-dot {
+            animation: pulseGlow 2.2s infinite ease-in-out;
+        }
+
+        /* Floating Score Popup */
+        #score-popup {
+            position: absolute;
+            top: 24%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            font-size: clamp(2rem, 6vw, 3.2rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 25;
+            text-shadow: 0 6px 24px rgba(0, 0, 0, 0.75);
+        }
+
+        #score-popup.show {
+            animation: popFloat 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes popFloat {
+            0% { opacity: 0; transform: translate(-50%, -30%) scale(0.6); }
+            18% { opacity: 1; transform: translate(-50%, -55%) scale(1.12); }
+            78% { opacity: 1; transform: translate(-50%, -82%) scale(1.0); }
+            100% { opacity: 0; transform: translate(-50%, -110%) scale(0.92); }
+        }
+
+        /* CSS Viewport Segments API indicator for native foldables */
+        @media (vertical-viewport-segments: 2) {
+            #native-fold-hint {
+                display: inline-flex;
+            }
+        }
+
+        /* =========================================================
+           Arcade Coin Slot & Quarter Drop Animation
+           ========================================================= */
+        #coin-slot-unit {
+            position: fixed;
+            left: 16px;
+            bottom: 20px;
+            z-index: 22;
+            width: 58px;
+            height: 78px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, #2c2926, #141210);
+            border: 1.5px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        #coin-slot-unit:active {
+            transform: scale(0.95);
+        }
+
+        .coin-return-plate {
+            width: 34px;
+            height: 22px;
+            border-radius: 5px;
+            background: linear-gradient(180deg, #ff9f43 0%, #e65100 100%);
+            border: 1.5px solid #ffd180;
+            box-shadow: 0 0 12px rgba(255, 138, 0, 0.55), inset 0 0 6px rgba(255, 255, 255, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 800;
+            color: #2c1200;
+            letter-spacing: 0.04em;
+        }
+
+        .coin-slit-housing {
+            position: relative;
+            width: 24px;
+            height: 30px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #57534e, #a8a29e, #57534e);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+        }
+
+        .coin-slit {
+            width: 4px;
+            height: 20px;
+            border-radius: 2px;
+            background: #090807;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+        }
+
+        .coin-token {
+            position: absolute;
+            top: -54px;
+            left: 50%;
+            width: 22px;
+            height: 22px;
+            margin-left: -11px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fef9c3, #d4d4d8 48%, #71717a 100%);
+            border: 1.5px solid #f4f4f5;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            font-weight: 800;
+            color: #27272a;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 25;
+        }
+
+        .coin-token.insert-anim {
+            animation: coinInsertDrop 0.68s cubic-bezier(0.32, 0.08, 0.45, 1) forwards;
+        }
+
+        @keyframes coinInsertDrop {
+            0%   { opacity: 0; transform: translateY(-24px) scale(1.15) rotateY(0deg); }
+            22%  { opacity: 1; transform: translateY(0px) scale(1.05) rotateY(18deg); }
+            55%  { opacity: 1; transform: translateY(34px) scaleX(0.38) scaleY(0.95) rotateY(70deg); }
+            80%  { opacity: 0.9; transform: translateY(48px) scaleX(0.22) scaleY(0.75) rotateY(82deg); }
+            100% { opacity: 0; transform: translateY(56px) scaleX(0.1) scaleY(0.4) rotateY(90deg); }
+        }
+
+        /* =========================================================
+           Arcade Ticket Dispenser Slot & Feed Animation
+           ========================================================= */
+        #ticket-slot-unit {
+            position: fixed;
+            right: 16px;
+            bottom: 20px;
+            z-index: 22;
+            width: 68px;
+            height: 78px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, #2c2926, #141210);
+            border: 1.5px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .ticket-slot-label {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            color: #fde047;
+            text-transform: uppercase;
+            text-shadow: 0 0 8px rgba(250, 204, 21, 0.5);
+        }
+
+        .ticket-counter-pill {
+            font-size: 11px;
+            font-weight: 800;
+            color: #1c1917;
+            background: linear-gradient(180deg, #fef08a, #facc15);
+            border-radius: 999px;
+            padding: 1px 7px;
+            min-width: 30px;
+            text-align: center;
+            box-shadow: 0 0 8px rgba(250, 204, 21, 0.4);
+        }
+
+        .ticket-slit-housing {
+            position: relative;
+            width: 48px;
+            height: 16px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, #57534e, #a8a29e, #57534e);
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: visible;
+        }
+
+        .ticket-slit {
+            width: 38px;
+            height: 4px;
+            border-radius: 2px;
+            background: #090807;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+        }
+
+        .ticket-strip {
+            position: absolute;
+            top: -54px;
+            left: 50%;
+            width: 36px;
+            margin-left: -18px;
+            padding: 5px 2px;
+            border-radius: 3px;
+            background: linear-gradient(180deg, #fef08a 0%, #f59e0b 100%);
+            border: 1.5px dashed #78350f;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 9px;
+            font-weight: 800;
+            color: #451a03;
+            line-height: 1.1;
+            pointer-events: none;
+            opacity: 0;
+            z-index: 25;
+            transform-origin: bottom center;
+        }
+
+        .ticket-strip.dispense-anim {
+            animation: ticketDispenseUp 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes ticketDispenseUp {
+            0%   { opacity: 0; transform: translateY(42px) scaleY(0.15); }
+            18%  { opacity: 1; transform: translateY(10px) scaleY(0.85); }
+            35%  { opacity: 1; transform: translateY(-6px) scaleY(1.05); }
+            75%  { opacity: 1; transform: translateY(-16px) scaleY(1.0); }
+            100% { opacity: 0; transform: translateY(-34px) scaleY(0.95); }
+        }
+    </style>
+</head>
+<body>
+    <div id="app-shell">
+        <!-- Main Fullscreen 2.5D Canvas -->
+        <canvas id="game-canvas"></canvas>
+
+        <!-- Minimal Top Bar: Scoreboard + Mode Switcher -->
+        <div class="pointer-events-none fixed top-0 left-0 right-0 z-20 flex items-start justify-between p-3 sm:p-4 gap-2">
+            <!-- Left: Scoreboard -->
+            <div class="glass-pill rounded-2xl px-3.5 py-2 sm:px-5 sm:py-2.5 flex items-center gap-4 sm:gap-6">
+                <div class="flex flex-col">
+                    <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-stone-400 font-semibold">Score</span>
+                    <span id="hud-score" class="led-text text-xl sm:text-2xl font-extrabold text-amber-300 leading-none mt-0.5">0</span>
+                </div>
+                <div class="w-px h-7 bg-white/10"></div>
+                <div class="flex flex-col">
+                    <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-stone-400 font-semibold">Balls</span>
+                    <span id="hud-balls" class="led-text text-xl sm:text-2xl font-extrabold text-cyan-300 leading-none mt-0.5">9</span>
+                </div>
+                <div class="w-px h-7 bg-white/10 hidden xs:block sm:block"></div>
+                <div class="hidden xs:flex sm:flex flex-col">
+                    <span class="text-[10px] sm:text-[11px] uppercase tracking-[0.14em] text-stone-400 font-semibold">Best</span>
+                    <span id="hud-high" class="led-text text-xl sm:text-2xl font-extrabold text-stone-100 leading-none mt-0.5">0</span>
+                </div>
+            </div>
+
+            <!-- Right: Mode Toggle, New Game & Audio -->
+            <div class="pointer-events-auto flex items-center gap-2">
+                <!-- Leaderboard Button -->
+                <button id="leaderboard-btn" class="glass-pill rounded-full p-2.5 text-amber-300 hover:bg-white/10 active:scale-95 transition" title="Top Scoreboard" aria-label="Top Scoreboard">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+                        <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+                        <path d="M4 22h16"></path>
+                        <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+                        <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+                        <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+                    </svg>
+                </button>
+
+                <!-- Tabletop / Flat Toggle -->
+                <button id="mode-toggle-btn" class="glass-pill rounded-full px-3 py-2 sm:px-3.5 sm:py-2 flex items-center gap-2 text-xs font-semibold text-stone-100 hover:bg-white/10 active:scale-95 transition">
+                    <span id="mode-dot" class="w-2 h-2 rounded-full bg-stone-500"></span>
+                    <span id="mode-label">Flat</span>
+                </button>
+
+                <!-- New Game Button -->
+                <button id="new-game-btn" class="glass-pill rounded-full p-2.5 text-stone-200 hover:text-amber-300 hover:bg-white/10 active:scale-95 transition" title="New Game" aria-label="New Game">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                        <path d="M3 3v5h5"></path>
+                    </svg>
+                </button>
+
+                <!-- Mute Button -->
+                <button id="mute-btn" class="glass-pill rounded-full p-2.5 text-stone-200 hover:text-cyan-300 hover:bg-white/10 active:scale-95 transition" title="Toggle Sound" aria-label="Toggle Sound">
+                    <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                    </svg>
+                    <svg id="icon-sound-off" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                        <line x1="23" y1="9" x2="17" y2="15"></line>
+                        <line x1="17" y1="9" x2="23" y2="15"></line>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Subtle Flex Mode Active Pill (Only visible in Tabletop Mode) -->
+        <div id="flex-status-badge" class="pointer-events-none hidden fixed left-1/2 -translate-x-1/2 z-20 px-3 py-1 rounded-full bg-black/75 border border-cyan-400/40 backdrop-blur-md flex items-center gap-2 text-[10px] tracking-[0.18em] font-semibold uppercase text-cyan-200" style="top: calc(50% - 28px);">
+            <span class="flex-dot w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+            <span>Flex Mode Active</span>
+        </div>
+
+        <!-- Swipe Cue Overlay -->
+        <div id="swipe-hint" class="pointer-events-none fixed bottom-10 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1.5 transition-opacity duration-500">
+            <svg class="w-5 h-5 text-amber-300 animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19V5"></path>
+                <path d="M5 12l7-7 7 7"></path>
+            </svg>
+            <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-100/80 drop-shadow">Swipe up to roll</span>
+        </div>
+
+        <!-- Floating Score Popup -->
+        <div id="score-popup">+100</div>
+
+        <!-- Game Over Modal -->
+        <div id="game-over-modal" class="fixed inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 p-4">
+            <div class="glass-pill rounded-3xl p-6 w-full max-w-xs flex flex-col items-center gap-4 text-center">
+                <div class="flex flex-col items-center gap-1">
+                    <span class="text-xs uppercase tracking-[0.2em] text-stone-400 font-semibold">Game Over</span>
+                    <span id="final-score" class="led-text text-5xl font-extrabold text-amber-300 leading-none mt-1">0</span>
+                    <span id="new-high-badge" class="hidden mt-2 px-2.5 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/50 text-[10px] font-bold uppercase tracking-widest text-amber-300">New High Score!</span>
+                </div>
+                <div class="w-full flex items-center justify-between px-4 py-2.5 rounded-2xl bg-black/40 border border-white/10 text-xs">
+                    <span class="text-stone-400 uppercase tracking-wider font-semibold">Best</span>
+                    <span id="final-high" class="led-text text-base font-extrabold text-stone-100">0</span>
+                </div>
+                <div class="w-full flex gap-2">
+                    <input id="player-name-input" type="text" maxlength="12" placeholder="Your name" class="flex-1 min-w-0 rounded-xl bg-black/50 border border-white/15 px-3 py-2 text-sm text-stone-100 placeholder-stone-500 focus:outline-none focus:border-amber-400/60" />
+                    <button id="save-score-btn" class="rounded-xl bg-amber-400 text-stone-950 font-bold text-xs px-4 py-2 hover:bg-amber-300 active:scale-95 transition">Save</button>
+                </div>
+                <button id="play-again-btn" class="w-full rounded-2xl bg-gradient-to-r from-cyan-400 to-sky-500 text-stone-950 font-extrabold text-sm py-3 hover:brightness-110 active:scale-95 transition shadow-lg">Play Again</button>
+            </div>
+        </div>
+
+        <!-- Top Scoreboard (Leaderboard) Modal -->
+        <div id="leaderboard-modal" class="fixed inset-0 z-30 flex items-center justify-center bg-black/70 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 p-4">
+            <div class="glass-pill rounded-3xl p-5 w-full max-w-sm flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-extrabold uppercase tracking-[0.16em] text-amber-300">Top Scoreboard</h2>
+                    <button id="close-leaderboard-btn" class="rounded-full p-1.5 text-stone-400 hover:text-white hover:bg-white/10 transition" aria-label="Close">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div id="leaderboard-list" class="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1"></div>
+                <button id="clear-leaderboard-btn" class="text-[11px] uppercase tracking-widest text-stone-500 hover:text-rose-400 font-semibold transition self-center">Clear Board</button>
+            </div>
+        </div>
+
+        <!-- Illuminated Arcade Coin Slot -->
+        <div id="coin-slot-unit" title="Insert Coin / New Game" aria-label="Insert Coin to Start New Game">
+            <div class="coin-return-plate">25¢</div>
+            <div class="coin-slit-housing">
+                <div class="coin-slit"></div>
+                <div id="coin-token" class="coin-token">25¢</div>
+            </div>
+        </div>
+
+        <!-- Arcade Ticket Dispenser Slot -->
+        <div id="ticket-slot-unit" aria-label="Ticket Dispenser">
+            <div class="ticket-slot-label">Tickets</div>
+            <div id="ticket-count" class="ticket-counter-pill">0</div>
+            <div class="ticket-slit-housing">
+                <div class="ticket-slit"></div>
+                <div id="ticket-strip" class="ticket-strip">
+                    <span>TKT</span>
+                    <span id="ticket-strip-val">+1</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =========================================================
+           1. Web Audio API Synthesizer (Zero External Assets)
+           ========================================================= */
+        class ArcadeSoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+                this.rollOsc = null;
+                this.rollGain = null;
+            }
+
+            ensure() {
+                if (this.muted) return null;
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+                return this.ctx;
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                if (this.muted) this.stopRollHum();
+                return this.muted;
+            }
+
+            startRollHum() {
+                const ctx = this.ensure();
+                if (!ctx || this.rollOsc) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                const filter = ctx.createBiquadFilter();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(52, ctx.currentTime);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(140, ctx.currentTime);
+                gain.gain.setValueAtTime(0.001, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.045, ctx.currentTime + 0.08);
+                osc.connect(filter);
+                filter.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                this.rollOsc = osc;
+                this.rollGain = gain;
+            }
+
+            updateRollHum(speedRatio) {
+                if (!this.rollOsc || !this.rollGain || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                this.rollOsc.frequency.setTargetAtTime(45 + speedRatio * 55, now, 0.04);
+                this.rollGain.gain.setTargetAtTime(Math.min(0.055, speedRatio * 0.055), now, 0.04);
+            }
+
+            stopRollHum() {
+                if (!this.rollOsc || !this.rollGain || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                try {
+                    this.rollGain.gain.cancelScheduledValues(now);
+                    this.rollGain.gain.setTargetAtTime(0.0001, now, 0.03);
+                    const oldOsc = this.rollOsc;
+                    setTimeout(() => { try { oldOsc.stop(); } catch (_) {} }, 90);
+                } catch (_) {}
+                this.rollOsc = null;
+                this.rollGain = null;
+            }
+
+            playWoodClack(intensity = 0.6) {
+                const ctx = this.ensure();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(190 + Math.random() * 60, now);
+                osc.frequency.exponentialRampToValueAtTime(68, now + 0.055);
+                gain.gain.setValueAtTime(Math.min(0.2, 0.14 * intensity), now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.07);
+            }
+
+            playRimRattle() {
+                this.playWoodClack(0.45);
+                setTimeout(() => this.playWoodClack(0.25), 55);
+            }
+
+            playChuteDrop() {
+                const ctx = this.ensure();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.exponentialRampToValueAtTime(42, now + 0.18);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.24);
+            }
+
+            playCoinInsert() {
+                const ctx = this.ensure();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                // Metallic coin clink + internal chute drop
+                const tones = [
+                    { f: 1480, t: 0,    d: 0.12, v: 0.14 },
+                    { f: 2220, t: 0.05, d: 0.16, v: 0.11 },
+                    { f: 1860, t: 0.16, d: 0.14, v: 0.08 }
+                ];
+                tones.forEach(({ f, t, d, v }) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + t);
+                    gain.gain.setValueAtTime(v, now + t);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + t + d);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + t);
+                    osc.stop(now + t + d + 0.02);
+                });
+            }
+
+            playTicketDispense() {
+                const ctx = this.ensure();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                // Rapid mechanical zip-zip dispenser clicks
+                for (let i = 0; i < 4; i++) {
+                    const start = now + i * 0.07;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(520 + (i % 2) * 140, start);
+                    osc.frequency.exponentialRampToValueAtTime(240, start + 0.035);
+                    gain.gain.setValueAtTime(0.045, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.04);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.045);
+                }
+            }
+
+            playScoreChime(points) {
+                const ctx = this.ensure();
+                if (!ctx) return;
+                const now = ctx.currentTime;
+                let freqs = [392, 494];
+                if (points === 20) freqs = [440, 554];
+                if (points === 30) freqs = [494, 659];
+                if (points === 40) freqs = [523, 659, 784];
+                if (points === 50) freqs = [587, 740, 880];
+                if (points === 100) freqs = [523, 659, 784, 1046, 1318];
+
+                freqs.forEach((f, i) => {
+                    const start = now + i * 0.06;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = points === 100 ? 'triangle' : 'sine';
+                    osc.frequency.setValueAtTime(f, start);
+                    gain.gain.setValueAtTime(0.14, start);
+                    gain.gain.exponentialRampToValueAtTime(0.001, start + 0.34);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(start);
+                    osc.stop(start + 0.36);
+                });
+            }
+        }
+
+        /* =========================================================
+           2. Core Configuration & DOM References
+           ========================================================= */
+        const HIGH_SCORE_KEY = 'modern_foldable_skeeball_high_v2';
+        const LEADERBOARD_KEY = 'modern_foldable_skeeball_board_v1';
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        const hudScoreEl = document.getElementById('hud-score');
+        const hudBallsEl = document.getElementById('hud-balls');
+        const hudHighEl = document.getElementById('hud-high');
+        const leaderboardBtn = document.getElementById('leaderboard-btn');
+        const leaderboardModal = document.getElementById('leaderboard-modal');
+        const closeLeaderboardBtn = document.getElementById('close-leaderboard-btn');
+        const leaderboardListEl = document.getElementById('leaderboard-list');
+        const clearLeaderboardBtn = document.getElementById('clear-leaderboard-btn');
+        const playerNameInput = document.getElementById('player-name-input');
+        const saveScoreBtn = document.getElementById('save-score-btn');
+        const modeToggleBtn = document.getElementById('mode-toggle-btn');
+        const modeLabelEl = document.getElementById('mode-label');
+        const modeDotEl = document.getElementById('mode-dot');
+        const flexStatusBadge = document.getElementById('flex-status-badge');
+        const swipeHintEl = document.getElementById('swipe-hint');
+        const scorePopupEl = document.getElementById('score-popup');
+        const gameOverModal = document.getElementById('game-over-modal');
+        const finalScoreEl = document.getElementById('final-score');
+        const finalHighEl = document.getElementById('final-high');
+        const newHighBadgeEl = document.getElementById('new-high-badge');
+        const newGameBtn = document.getElementById('new-game-btn');
+        const playAgainBtn = document.getElementById('play-again-btn');
+        const coinSlotUnit = document.getElementById('coin-slot-unit');
+        const coinTokenEl = document.getElementById('coin-token');
+        const ticketCountEl = document.getElementById('ticket-count');
+        const ticketStripEl = document.getElementById('ticket-strip');
+        const ticketStripValEl = document.getElementById('ticket-strip-val');
+        const muteBtn = document.getElementById('mute-btn');
+        const iconSoundOn = document.getElementById('icon-sound-on');
+        const iconSoundOff = document.getElementById('icon-sound-off');
+
+        const sound = new ArcadeSoundEngine();
+
+        // Viewport & Foldable state
+        let W = 0;
+        let H = 0;
+        let dpr = 1;
+        let isTabletopMode = false;
+        let hingeY = 0;
+        let woodPattern = null;
+
+        // Game state
+        let score = 0;
+        let tickets = 0;
+        let ballsLeft = 9;
+        let highScore = parseInt(localStorage.getItem(HIGH_SCORE_KEY) || '0', 10) || 0;
+        let isGameOver = false;
+        let hasRolledOnce = false;
+        let scoreSavedForCurrentGame = false;
+
+        // Input & visual feedback state
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0, t: 0 };
+        let dragCurrent = { x: 0, y: 0 };
+        let particles = [];
+        let activeHitRingId = null;
+        let hitRingGlow = 0;
+        let lightShowTimer = 0;
+        let lightShowColor = '#facc15';
+        let lightShowFrame = 0;
+
+        // Ball state
+        const ball = {
+            x: 0.5,
+            y: 0.86,
+            z: 0,
+            vx: 0,
+            vy: 0,
+            vz: 0,
+            baseRadius: 20,
+            state: 'ready',
+            orbitRing: null,
+            orbitAngle: 0,
+            orbitRadius: 0,
+            orbitSpeed: 0,
+            orbitTime: 0,
+            dropProgress: 0,
+            crossedHinge: false,
+            trail: []
+        };
+
+        // Classic Skee-Ball target ring layout (normalized coordinates)
+        function getTargetRings() {
+            const topY = isTabletopMode ? 0.135 : 0.145;
+            return [
+                { id: '100L', points: 100, cx: 0.24, cy: topY, r: 0.092, color: '#facc15' },
+                { id: '100R', points: 100, cx: 0.76, cy: topY, r: 0.092, color: '#facc15' },
+                { id: '50',   points: 50,  cx: 0.50, cy: topY, r: 0.092, color: '#fb7185' },
+                { id: '40',   points: 40,  cx: 0.50, cy: topY + 0.085, r: 0.086, color: '#fb923c' },
+                { id: '30',   points: 30,  cx: 0.50, cy: topY + 0.165, r: 0.086, color: '#a3e635' },
+                { id: '20',   points: 20,  cx: 0.50, cy: topY + 0.245, r: 0.086, color: '#38bdf8' },
+                { id: '10',   points: 10,  cx: 0.50, cy: topY + 0.325, r: 0.086, color: '#e5e7eb' }
+            ];
+        }
+
+        function triggerCoinInsert() {
+            if (!coinTokenEl) return;
+            coinTokenEl.classList.remove('insert-anim');
+            void coinTokenEl.offsetWidth;
+            coinTokenEl.classList.add('insert-anim');
+            sound.playCoinInsert();
+            triggerHaptic([12, 18, 12]);
+        }
+
+        function triggerTicketDispense(points) {
+            const won = Math.max(1, Math.round(points / 10));
+            tickets += won;
+            if (ticketCountEl) ticketCountEl.textContent = tickets;
+            if (ticketStripEl && ticketStripValEl) {
+                ticketStripValEl.textContent = `+${won}`;
+                ticketStripEl.classList.remove('dispense-anim');
+                void ticketStripEl.offsetWidth;
+                ticketStripEl.classList.add('dispense-anim');
+            }
+            sound.playTicketDispense();
+        }
+
+        function restartGame() {
+            score = 0;
+            tickets = 0;
+            if (ticketCountEl) ticketCountEl.textContent = '0';
+            ballsLeft = 9;
+            isGameOver = false;
+            activeHitRingId = null;
+            hitRingGlow = 0;
+            particles = [];
+            gameOverModal.classList.add('opacity-0', 'pointer-events-none');
+            resetBall();
+            updateHUD();
+            triggerCoinInsert();
+        }
+
+        // Top Scoreboard Storage (Local per device)
+        function loadLeaderboard() {
+            try {
+                const raw = localStorage.getItem(LEADERBOARD_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                return [];
+            }
+        }
+
+        function saveToLeaderboard(name, pts) {
+            const cleanName = (name || 'Player').trim().slice(0, 12) || 'Player';
+            const board = loadLeaderboard();
+            board.push({ name: cleanName, score: pts, date: Date.now() });
+            board.sort((a, b) => b.score - a.score);
+            const top10 = board.slice(0, 10);
+            try {
+                localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(top10));
+            } catch (_) {}
+            renderLeaderboard();
+        }
+
+        function renderLeaderboard() {
+            const board = loadLeaderboard();
+            if (board.length === 0) {
+                leaderboardListEl.innerHTML = `<div class="text-center py-8 text-xs text-stone-500 uppercase tracking-widest">No scores recorded yet</div>`;
+                return;
+            }
+            leaderboardListEl.innerHTML = board.map((entry, idx) => {
+                const rankColor = idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-stone-200' : idx === 2 ? 'text-orange-400' : 'text-stone-500';
+                const safeName = String(entry.name).replace(/[<>&"']/g, '');
+                return `
+                    <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-black/40 border border-white/10">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-5 text-xs font-extrabold ${rankColor}">#${idx + 1}</span>
+                            <span class="text-sm font-semibold text-stone-100 truncate">${safeName}</span>
+                        </div>
+                        <span class="led-text text-sm font-extrabold text-amber-300 ml-2">${entry.score}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getRingMetrics(ring) {
+            const areaW = isTabletopMode ? W * 0.90 : Math.min(W * 0.88, 620);
+            const areaH = (isTabletopMode ? H * 0.44 : H * 0.46) * 1.25;
+            const scale = Math.min(areaW, areaH);
+            return {
+                x: ring.cx * W,
+                y: ring.cy * H,
+                r: ring.r * scale
+            };
+        }
+
+        /* =========================================================
+           3. Procedural Maple Wood Grain Texture
+           ========================================================= */
+        function createMapleWoodPattern() {
+            const off = document.createElement('canvas');
+            off.width = 256;
+            off.height = 256;
+            const octx = off.getContext('2d');
+
+            // Warm Scandinavian maple base
+            octx.fillStyle = '#c89b6e';
+            octx.fillRect(0, 0, 256, 256);
+
+            // Plank seams
+            const planks = 4;
+            const pw = 256 / planks;
+            for (let i = 0; i < planks; i++) {
+                const shade = (i % 2 === 0) ? 'rgba(255,240,215,0.08)' : 'rgba(95,58,28,0.07)';
+                octx.fillStyle = shade;
+                octx.fillRect(i * pw, 0, pw, 256);
+                octx.fillStyle = 'rgba(70,40,18,0.22)';
+                octx.fillRect(i * pw, 0, 1.5, 256);
+            }
+
+            // Fine organic grain streaks
+            for (let i = 0; i < 160; i++) {
+                const x = Math.random() * 256;
+                const w = 0.6 + Math.random() * 1.4;
+                const alpha = 0.03 + Math.random() * 0.055;
+                octx.fillStyle = Math.random() > 0.5 ? `rgba(110,68,34,${alpha})` : `rgba(255,235,205,${alpha})`;
+                octx.fillRect(x, 0, w, 256);
+            }
+
+            woodPattern = ctx.createPattern(off, 'repeat');
+        }
+
+        /* =========================================================
+           4. Fold / Tabletop Detection & Mode Switcher
+           ========================================================= */
+        let manualOverride = false;
+
+        function detectFoldState() {
+            let detected = false;
+            try {
+                // 1. Visual Viewport Segments API (gives exact hinge coordinate)
+                if (window.visualViewport && window.visualViewport.segments && window.visualViewport.segments.length >= 2) {
+                    const segs = window.visualViewport.segments;
+                    if (Math.abs(segs[0].top - segs[1].top) > 10) {
+                        detected = true;
+                        hingeY = segs[1].top;
+                    }
+                }
+                // 2. CSS Media Query: vertical-viewport-segments
+                else if (window.matchMedia && window.matchMedia('(vertical-viewport-segments: 2)').matches) {
+                    detected = true;
+                    hingeY = H * 0.5;
+                }
+                // 3. Device Posture API (Chromium / Samsung Internet foldable support)
+                else if (navigator.devicePosture && navigator.devicePosture.type === 'folded') {
+                    detected = true;
+                    hingeY = H * 0.5;
+                }
+            } catch (_) {}
+            return detected;
+        }
+
+        function syncFoldModeFromHardware() {
+            if (manualOverride) return;
+            const folded = detectFoldState();
+            if (folded !== isTabletopMode) {
+                setTabletopMode(folded);
+            } else if (folded) {
+                // Keep hinge position synced if segments updated
+                flexStatusBadge.style.top = `calc(${hingeY}px - 28px)`;
+            }
+        }
+
+        function setTabletopMode(active) {
+            isTabletopMode = active;
+            if (!active) hingeY = H * 0.5;
+            modeLabelEl.textContent = isTabletopMode ? 'Tabletop' : 'Flat';
+            modeDotEl.className = isTabletopMode
+                ? 'w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]'
+                : 'w-2 h-2 rounded-full bg-stone-500';
+            if (isTabletopMode) {
+                flexStatusBadge.classList.remove('hidden');
+                flexStatusBadge.style.top = `calc(${hingeY}px - 28px)`;
+            } else {
+                flexStatusBadge.classList.add('hidden');
+            }
+            if (ball.state === 'ready') {
+                ball.y = isTabletopMode ? 0.85 : 0.86;
+            }
+        }
+
+        // Listen for hardware fold/unfold changes automatically
+        if (window.matchMedia) {
+            try {
+                const segMq = window.matchMedia('(vertical-viewport-segments: 2)');
+                const onSegChange = () => {
+                    manualOverride = false;
+                    syncFoldModeFromHardware();
+                };
+                if (segMq.addEventListener) segMq.addEventListener('change', onSegChange);
+                else if (segMq.addListener) segMq.addListener(onSegChange);
+            } catch (_) {}
+        }
+
+        if (navigator.devicePosture && navigator.devicePosture.addEventListener) {
+            try {
+                navigator.devicePosture.addEventListener('change', () => {
+                    manualOverride = false;
+                    syncFoldModeFromHardware();
+                });
+            } catch (_) {}
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', () => {
+                syncFoldModeFromHardware();
+            });
+        }
+
+        modeToggleBtn.addEventListener('click', () => {
+            manualOverride = true;
+            setTabletopMode(!isTabletopMode);
+        });
+
+        /* =========================================================
+           5. Helpers, Feedback & Game Flow
+           ========================================================= */
+        function triggerHaptic(pattern) {
+            try {
+                if (navigator.vibrate) navigator.vibrate(pattern);
+            } catch (_) {}
+        }
+
+        function updateHUD() {
+            hudScoreEl.textContent = score;
+            hudBallsEl.textContent = ballsLeft;
+            hudHighEl.textContent = highScore;
+        }
+
+        function showPopup(text, color) {
+            scorePopupEl.textContent = text;
+            scorePopupEl.style.color = color;
+            scorePopupEl.classList.remove('show');
+            void scorePopupEl.offsetWidth;
+            scorePopupEl.classList.add('show');
+        }
+
+        function spawnParticles(x, y, color, count = 18) {
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+                const speed = 1.8 + Math.random() * 4.2;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    r: 2 + Math.random() * 3.5,
+                    color,
+                    alpha: 1,
+                    life: 0.75 + Math.random() * 0.35
+                });
+            }
+        }
+
+        function resetBall() {
+            sound.stopRollHum();
+            ball.x = 0.5;
+            ball.y = isTabletopMode ? 0.85 : 0.86;
+            ball.z = 0;
+            ball.vx = 0;
+            ball.vy = 0;
+            ball.vz = 0;
+            ball.state = 'ready';
+            ball.orbitRing = null;
+            ball.dropProgress = 0;
+            ball.crossedHinge = false;
+            ball.trail = [];
+        }
+
+        function endGame() {
+            isGameOver = true;
+            scoreSavedForCurrentGame = false;
+            saveScoreBtn.disabled = false;
+            saveScoreBtn.textContent = 'Save';
+            saveScoreBtn.classList.remove('opacity-50');
+            let isNewHigh = false;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem(HIGH_SCORE_KEY, String(highScore));
+                isNewHigh = true;
+            }
+            updateHUD();
+            finalScoreEl.textContent = score;
+            finalHighEl.textContent = highScore;
+            newHighBadgeEl.classList.toggle('hidden', !isNewHigh);
+            gameOverModal.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function restartGame() {
+            score = 0;
+            ballsLeft = 9;
+            isGameOver = false;
+            activeHitRingId = null;
+            hitRingGlow = 0;
+            particles = [];
+            gameOverModal.classList.add('opacity-0', 'pointer-events-none');
+            resetBall();
+            updateHUD();
+        }
+
+        function resizeCanvas() {
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            W = window.innerWidth;
+            H = window.innerHeight;
+            canvas.width = Math.floor(W * dpr);
+            canvas.height = Math.floor(H * dpr);
+            canvas.style.width = W + 'px';
+            canvas.style.height = H + 'px';
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            hingeY = H * 0.5;
+            ball.baseRadius = Math.max(15, Math.min(26, Math.min(W, H) * 0.042));
+            if (!woodPattern) createMapleWoodPattern();
+            syncFoldModeFromHardware();
+        }
+
+        /* =========================================================
+           6. Pointer / Swipe Input Handling
+           ========================================================= */
+        function onPointerDown(e) {
+            if (isGameOver || ball.state !== 'ready' || ballsLeft <= 0) return;
+            const rect = canvas.getBoundingClientRect();
+            const px = e.clientX - rect.left;
+            const py = e.clientY - rect.top;
+            if (py < (isTabletopMode ? hingeY : H * 0.48)) return;
+            isDragging = true;
+            dragStart = { x: px, y: py, t: performance.now() };
+            dragCurrent = { x: px, y: py };
+            sound.ensure();
+        }
+
+        function onPointerMove(e) {
+            if (!isDragging) return;
+            const rect = canvas.getBoundingClientRect();
+            dragCurrent.x = e.clientX - rect.left;
+            dragCurrent.y = e.clientY - rect.top;
+        }
+
+        function onPointerUp(e) {
+            if (!isDragging) return;
+            isDragging = false;
+            const rect = canvas.getBoundingClientRect();
+            const dx = (e.clientX - rect.left) - dragStart.x;
+            const dy = (e.clientY - rect.top) - dragStart.y;
+            const dt = Math.max(45, Math.min(420, performance.now() - dragStart.t));
+            if (dy > -32) return;
+
+            if (!hasRolledOnce) {
+                hasRolledOnce = true;
+                swipeHintEl.style.opacity = '0';
+            }
+
+            const powerBoost = Math.min(1.65, Math.max(0.75, 195 / dt));
+            const rawVy = (dy / H) * 0.095 * powerBoost;
+            const rawVx = (dx / W) * 0.088 * powerBoost;
+
+            ball.vy = Math.max(-0.036, Math.min(-0.0155, rawVy));
+            ball.vx = Math.max(-0.015, Math.min(0.015, rawVx));
+            ball.vz = 0;
+            ball.state = 'rolling';
+            ball.trail = [];
+            ballsLeft--;
+            updateHUD();
+            sound.startRollHum();
+            sound.playWoodClack(0.5);
+        }
+
+        canvas.addEventListener('pointerdown', onPointerDown);
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', onPointerUp);
+        window.addEventListener('pointercancel', () => { isDragging = false; });
+
+        newGameBtn.addEventListener('click', restartGame);
+        playAgainBtn.addEventListener('click', restartGame);
+        coinSlotUnit.addEventListener('click', triggerCoinInsert);
+        // Leaderboard Modal & Save Controls
+        leaderboardBtn.addEventListener('click', () => {
+            renderLeaderboard();
+            leaderboardModal.classList.remove('opacity-0', 'pointer-events-none');
+        });
+        closeLeaderboardBtn.addEventListener('click', () => {
+            leaderboardModal.classList.add('opacity-0', 'pointer-events-none');
+        });
+        leaderboardModal.addEventListener('click', (e) => {
+            if (e.target === leaderboardModal) {
+                leaderboardModal.classList.add('opacity-0', 'pointer-events-none');
+            }
+        });
+        clearLeaderboardBtn.addEventListener('click', () => {
+            localStorage.removeItem(LEADERBOARD_KEY);
+            renderLeaderboard();
+        });
+        saveScoreBtn.addEventListener('click', () => {
+            if (scoreSavedForCurrentGame) return;
+            scoreSavedForCurrentGame = true;
+            saveToLeaderboard(playerNameInput.value, score);
+            saveScoreBtn.textContent = 'Saved';
+            saveScoreBtn.disabled = true;
+            saveScoreBtn.classList.add('opacity-50');
+        });
+
+        muteBtn.addEventListener('click', () => {
+            const muted = sound.toggleMute();
+            iconSoundOn.classList.toggle('hidden', muted);
+            iconSoundOff.classList.toggle('hidden', !muted);
+        });
+
+        /* =========================================================
+           7. Realistic 2.5D Ball-into-Hole Physics
+           ========================================================= */
+        function updatePhysics() {
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vx *= 0.94;
+                p.vy *= 0.94;
+                p.alpha -= 0.025;
+                if (p.alpha <= 0) particles.splice(i, 1);
+            }
+
+            if (hitRingGlow > 0) hitRingGlow = Math.max(0, hitRingGlow - 0.022);
+            if (lightShowTimer > 0) lightShowTimer = Math.max(0, lightShowTimer - 1);
+            lightShowFrame++;
+
+            // State: Orbital rim spiral ("lip-in" gravity)
+            if (ball.state === 'orbiting' && ball.orbitRing) {
+                const m = getRingMetrics(ball.orbitRing);
+                ball.orbitTime += 1;
+                ball.orbitAngle += ball.orbitSpeed;
+                ball.orbitRadius *= 0.92;
+                ball.x = (m.x + Math.cos(ball.orbitAngle) * ball.orbitRadius) / W;
+                ball.y = (m.y + Math.sin(ball.orbitAngle) * ball.orbitRadius) / H;
+                ball.z = Math.max(0, ball.z * 0.85);
+
+                if (ball.orbitTime > 16 || ball.orbitRadius < m.r * 0.25) {
+                    beginDrop(ball.orbitRing);
+                }
+                return;
+            }
+
+            // State: Falling down recessed dark chute
+            if (ball.state === 'dropping') {
+                ball.dropProgress += 0.075;
+                if (ball.dropProgress >= 1) {
+                    ball.state = 'missed';
+                    setTimeout(() => {
+                        resetBall();
+                        if (ballsLeft <= 0) endGame();
+                    }, 520);
+                }
+                return;
+            }
+
+            if (ball.state !== 'rolling') return;
+
+            ball.trail.push({ x: ball.x, y: ball.y, z: ball.z });
+            if (ball.trail.length > 10) ball.trail.shift();
+
+            ball.x += ball.vx;
+            ball.y += ball.vy;
+
+            // Ramp launch lift when crossing the hinge/ramp line (y = 0.50)
+            if (!ball.crossedHinge && ball.y < 0.50) {
+                ball.crossedHinge = true;
+                ball.vz = Math.min(0.026, Math.abs(ball.vy) * 0.92);
+                sound.playWoodClack(0.85);
+                triggerHaptic(16);
+            }
+
+            // Z-axis arc gravity
+            if (ball.z > 0 || ball.vz > 0) {
+                ball.z += ball.vz;
+                ball.vz -= 0.0011;
+                if (ball.z <= 0) {
+                    ball.z = 0;
+                    if (ball.vz < -0.006) {
+                        ball.vz = -ball.vz * 0.3;
+                        sound.playWoodClack(0.4);
+                    } else {
+                        ball.vz = 0;
+                    }
+                }
+            }
+
+            // Lane friction & incline pullback
+            ball.vx *= 0.992;
+            ball.vy *= 0.986;
+            ball.vy += 0.00032;
+
+            // Sound hum pitch follows speed
+            const speed = Math.hypot(ball.vx, ball.vy);
+            sound.updateRollHum(Math.min(1, speed / 0.032));
+
+            // Side gutter bumper bounce physics
+            const gutterMargin = isTabletopMode ? 0.095 : 0.14;
+            if (ball.x < gutterMargin) {
+                ball.x = gutterMargin;
+                ball.vx = Math.abs(ball.vx) * 0.62;
+                sound.playWoodClack(0.5);
+            } else if (ball.x > 1 - gutterMargin) {
+                ball.x = 1 - gutterMargin;
+                ball.vx = -Math.abs(ball.vx) * 0.62;
+                sound.playWoodClack(0.5);
+            }
+            // Evaluate realistic hole capture & rim bounce only when the ball
+            // is descending or slowing down over the backboard, so fast throws
+            // fly cleanly over the front 10/20/30 rings to reach 40/50/100!
+            if (ball.y < 0.48 && ball.z < 0.05 && ball.vy >= -0.0085) {
+                const rings = getTargetRings();
+                const bx = ball.x * W;
+                const by = ball.y * H;
+
+                // Prioritize smaller, higher-value inner pockets first
+                for (let i = 0; i < rings.length; i++) {
+                    const ring = rings[i];
+                    const m = getRingMetrics(ring);
+                    const dist = Math.hypot(bx - m.x, by - m.y);
+
+                    // Direct drop inside hole center
+                    if (dist < m.r * 0.62 && speed < 0.024) {
+                        beginDrop(ring);
+                        return;
+                    }
+
+                    // Rim zone: spiral/lip-in at low/medium speed, gentle bounce only if too fast
+                    if (dist < m.r * 0.96 && dist >= m.r * 0.62) {
+                        if (speed > 0.021) {
+                            const nx = (bx - m.x) / dist;
+                            const ny = (by - m.y) / dist;
+                            const dot = ball.vx * nx + ball.vy * ny;
+                            ball.vx = (ball.vx - 2 * dot * nx) * 0.55;
+                            ball.vy = (ball.vy - 2 * dot * ny) * 0.55;
+                            ball.vz = 0.008;
+                            sound.playRimRattle();
+                            triggerHaptic(12);
+                            return;
+                        } else {
+                            sound.stopRollHum();
+                            ball.state = 'orbiting';
+                            ball.orbitRing = ring;
+                            ball.orbitAngle = Math.atan2(by - m.y, bx - m.x);
+                            ball.orbitRadius = dist;
+                            ball.orbitSpeed = (ball.vx >= 0 ? 1 : -1) * (0.26 + Math.random() * 0.08);
+                            ball.orbitTime = 0;
+                            sound.playRimRattle();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            // Out of bounds / rolled back down
+            if (ball.y > 0.98 || ball.y < 0.06) {
+                sound.stopRollHum();
+                ball.state = 'missed';
+                const missWords = [
+                    'MISS!', 'BRICK!', 'WHOOPS!', 'OOF!', 'CLANK!',
+                    'NOPE!', 'AIRBALL!', 'GUTTER!', 'SO CLOSE!', 'TRY AGAIN!',
+                    'YIKES!', 'WIDE!'
+                ];
+                const randomMiss = missWords[Math.floor(Math.random() * missWords.length)];
+                showPopup(randomMiss, '#fb7185');
+                setTimeout(() => {
+                    resetBall();
+                    if (ballsLeft <= 0) endGame();
+                }, 620);
+            }
+        }
+
+        function beginDrop(ring) {
+            sound.stopRollHum();
+            const m = getRingMetrics(ring);
+            ball.state = 'dropping';
+            ball.orbitRing = ring;
+            ball.dropProgress = 0;
+            ball.x = m.x / W;
+            ball.y = m.y / H;
+
+            score += ring.points;
+            activeHitRingId = ring.id;
+            hitRingGlow = 1;
+            lightShowTimer = ring.points >= 100 ? 110 : ring.points >= 50 ? 85 : 60;
+            lightShowColor = ring.color;
+            updateHUD();
+
+            sound.playChuteDrop();
+            sound.playScoreChime(ring.points);
+            triggerTicketDispense(ring.points);
+            triggerHaptic(ring.points >= 50 ? [30, 28, 45] : 22);
+            showPopup(`+${ring.points}`, ring.color);
+            spawnParticles(m.x, m.y, ring.color, ring.points >= 50 ? 28 : 16);
+        }
+
+        /* =========================================================
+           8. Modern Photorealistic Rendering
+           ========================================================= */
+        function drawBackboardAndHoles() {
+            const laneLeft = isTabletopMode ? W * 0.08 : Math.max(24, W * 0.12);
+            const laneW = W - laneLeft * 2;
+
+            // Classic dark slate backboard with subtle vertical studio lighting
+            const bgGrad = ctx.createLinearGradient(0, 0, 0, hingeY);
+            bgGrad.addColorStop(0, '#121213');
+            bgGrad.addColorStop(0.45, '#1d1c1e');
+            bgGrad.addColorStop(1, '#141312');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, W, hingeY);
+
+            // Warm oak side cabinet framing matching the lower rails
+            ctx.fillStyle = woodPattern || '#c89b6e';
+            ctx.fillRect(0, 0, laneLeft, hingeY);
+            ctx.fillRect(laneLeft + laneW, 0, laneLeft, hingeY);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.fillRect(laneLeft - 3, 0, 3, hingeY);
+            ctx.fillRect(laneLeft + laneW, 0, 3, hingeY);
+
+            // Subtle radial spotlight behind the target area
+            const spotGrad = ctx.createRadialGradient(W * 0.5, hingeY * 0.52, 20, W * 0.5, hingeY * 0.52, Math.max(W, hingeY) * 0.6);
+            spotGrad.addColorStop(0, 'rgba(255, 240, 210, 0.08)');
+            spotGrad.addColorStop(0.6, 'rgba(255, 240, 210, 0.02)');
+            spotGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = spotGrad;
+            ctx.fillRect(laneLeft, 0, laneW, hingeY);
+
+            // Art-deco diamond pinstripe & diagonal chevron background design
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.lineWidth = 1.5;
+
+            // Inner frame border
+            const padX = laneLeft + 14;
+            const padTop = 14;
+            const padBot = hingeY - 12;
+            ctx.strokeRect(padX, padTop, W - padX * 2, padBot - padTop);
+
+            // Subtle corner diagonal pinstripes
+            ctx.strokeStyle = 'rgba(217, 164, 102, 0.14)';
+            ctx.beginPath();
+            ctx.moveTo(padX, padTop + 34);
+            ctx.lineTo(padX + 34, padTop);
+            ctx.moveTo(W - padX, padTop + 34);
+            ctx.lineTo(W - padX - 34, padTop);
+            ctx.moveTo(padX, padBot - 34);
+            ctx.lineTo(padX + 34, padBot);
+            ctx.moveTo(W - padX, padBot - 34);
+            ctx.lineTo(W - padX - 34, padBot);
+            ctx.stroke();
+
+            // Subtle classic "SKEE-BALL" header banner text
+            const headerY = isTabletopMode ? hingeY * 0.14 : hingeY * 0.135;
+            const isShowActive = lightShowTimer > 0;
+            const headerPulse = isShowActive && (Math.floor(lightShowFrame / 6) % 2 === 0);
+            ctx.fillStyle = headerPulse ? lightShowColor : 'rgba(229, 57, 53, 0.92)';
+            ctx.font = `800 ${Math.max(14, Math.min(24, W * 0.048))}px "Inter", sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.shadowColor = isShowActive ? lightShowColor : 'rgba(0, 0, 0, 0.85)';
+            ctx.shadowBlur = isShowActive ? 22 : 10;
+            ctx.fillText('SKEE-BALL', W * 0.5, headerY);
+            ctx.shadowBlur = 0;
+
+            // Decorative hairline flanking the header
+            ctx.strokeStyle = isShowActive ? lightShowColor : 'rgba(255, 255, 255, 0.18)';
+            ctx.beginPath();
+            ctx.moveTo(padX + 12, headerY);
+            ctx.lineTo(W * 0.5 - 78, headerY);
+            ctx.moveTo(W * 0.5 + 78, headerY);
+            ctx.lineTo(W - padX - 12, headerY);
+            ctx.stroke();
+
+            // Arcade-style marquee chase bulbs around the backboard perimeter
+            const bulbRadius = isShowActive ? 4.2 : 3.0;
+            const topBulbs = 9;
+            const sideBulbs = 6;
+            const bulbs = [];
+            for (let i = 0; i < topBulbs; i++) {
+                bulbs.push({ x: padX + (i / (topBulbs - 1)) * (W - padX * 2), y: padTop });
+            }
+            for (let i = 1; i <= sideBulbs; i++) {
+                const by = padTop + (i / sideBulbs) * (padBot - padTop);
+                bulbs.push({ x: W - padX, y: by });
+            }
+            for (let i = topBulbs - 2; i >= 0; i--) {
+                bulbs.push({ x: padX + (i / (topBulbs - 1)) * (W - padX * 2), y: padBot });
+            }
+            for (let i = sideBulbs - 1; i >= 1; i--) {
+                const by = padTop + (i / sideBulbs) * (padBot - padTop);
+                bulbs.push({ x: padX, y: by });
+            }
+
+            const chaseSpeed = isShowActive ? 2 : 14;
+            const chaseOffset = Math.floor(lightShowFrame / chaseSpeed);
+            const palette = ['#facc15', '#38bdf8', '#fb7185', '#a3e635'];
+
+            bulbs.forEach((b, idx) => {
+                let lit = false;
+                let color = '#57534e';
+                if (isShowActive) {
+                    lit = ((idx + chaseOffset) % 3 === 0);
+                    color = (lightShowTimer > 45 && idx % 2 === 0) ? lightShowColor : palette[(idx + chaseOffset) % palette.length];
+                } else {
+                    lit = ((idx + chaseOffset) % 5 === 0);
+                    color = lit ? 'rgba(251, 191, 36, 0.85)' : 'rgba(255, 255, 255, 0.14)';
+                }
+
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, bulbRadius, 0, Math.PI * 2);
+                ctx.fillStyle = lit ? color : 'rgba(28, 25, 23, 0.85)';
+                if (lit) {
+                    ctx.shadowColor = color;
+                    ctx.shadowBlur = isShowActive ? 16 : 6;
+                } else {
+                    ctx.shadowBlur = 0;
+                }
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+
+            // Soft full-board color wash when a ball scores
+            if (isShowActive) {
+                const washAlpha = Math.min(0.18, (lightShowTimer / 110) * 0.22);
+                ctx.save();
+                ctx.globalAlpha = washAlpha;
+                ctx.fillStyle = lightShowColor;
+                ctx.fillRect(laneLeft, 0, laneW, hingeY);
+                ctx.restore();
+            }
+            ctx.restore();
+
+            // Draw classic crisp white concentric target rings with 3D depth
+            const rings = getTargetRings();
+            for (let i = rings.length - 1; i >= 0; i--) {
+                const ring = rings[i];
+                const m = getRingMetrics(ring);
+                const isLit = (activeHitRingId === ring.id && hitRingGlow > 0);
+                const wallOffset = Math.max(4, m.r * 0.14);
+
+                ctx.save();
+                // 1. Cast shadow from the raised ring onto the backboard
+                ctx.beginPath();
+                ctx.arc(m.x, m.y + wallOffset * 1.15, m.r * 1.03, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                ctx.fill();
+
+                // 2. Lower cylindrical outer wall edge (creates 3D height)
+                ctx.beginPath();
+                ctx.arc(m.x, m.y + wallOffset * 0.55, m.r, 0, Math.PI * 2);
+                ctx.fillStyle = isLit ? '#d4b400' : '#b8b5ad';
+                ctx.fill();
+
+                // 3. Outer 3D white ring top lip
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+                const rimGrad = ctx.createLinearGradient(m.x, m.y - m.r, m.x, m.y + m.r);
+                if (isLit) {
+                    rimGrad.addColorStop(0, '#fef9c3');
+                    rimGrad.addColorStop(1, '#eab308');
+                } else {
+                    rimGrad.addColorStop(0, '#ffffff');
+                    rimGrad.addColorStop(0.55, '#f5f5f4');
+                    rimGrad.addColorStop(1, '#d6d3d1');
+                }
+                ctx.fillStyle = rimGrad;
+                ctx.shadowColor = isLit ? '#facc15' : 'rgba(0,0,0,0.45)';
+                ctx.shadowBlur = isLit ? 28 : 8;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // 4. Inner beveled lip thickness (recessed rim)
+                const innerR = m.r * 0.82;
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, innerR, 0, Math.PI * 2);
+                ctx.fillStyle = '#292524';
+                ctx.fill();
+
+                // 5. Deep recessed chute interior with offset lighting
+                const chuteGrad = ctx.createRadialGradient(
+                    m.x, m.y + innerR * 0.28, innerR * 0.08,
+                    m.x, m.y, innerR
+                );
+                chuteGrad.addColorStop(0, '#050505');
+                chuteGrad.addColorStop(0.58, '#0c0c0c');
+                chuteGrad.addColorStop(0.84, '#1c1917');
+                chuteGrad.addColorStop(1, '#44403c');
+                ctx.beginPath();
+                ctx.arc(m.x, m.y + innerR * 0.06, innerR * 0.96, 0, Math.PI * 2);
+                ctx.fillStyle = chuteGrad;
+                ctx.fill();
+
+                // 6. Top inner shadow crescent (ambient occlusion overhang)
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, innerR, 0, Math.PI * 2);
+                ctx.clip();
+                ctx.beginPath();
+                ctx.arc(m.x, m.y + innerR * 0.22, innerR * 0.98, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.82)';
+                ctx.lineWidth = Math.max(4, innerR * 0.24);
+                ctx.stroke();
+                ctx.restore();
+
+                // 7. Subtle point value sitting deep inside each pocket
+                ctx.fillStyle = isLit ? '#fef08a' : 'rgba(245, 245, 244, 0.9)';
+                ctx.font = `800 ${Math.max(12, Math.floor(Math.min(m.r * 0.56, 26)))}px "Inter", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(0, 0, 0, 0.9)';
+                ctx.shadowBlur = 6;
+                ctx.fillText(String(ring.points), m.x, m.y + 1);
+                ctx.restore();
+            }
+        }
+
+        function drawLane() {
+            const laneLeft = isTabletopMode ? W * 0.08 : Math.max(24, W * 0.12);
+            const laneW = W - laneLeft * 2;
+
+            // Classic matte-black arcade rolling lane carpet
+            ctx.save();
+            const laneGrad = ctx.createLinearGradient(laneLeft, hingeY, laneLeft + laneW, H);
+            laneGrad.addColorStop(0, '#181818');
+            laneGrad.addColorStop(0.5, '#222222');
+            laneGrad.addColorStop(1, '#141414');
+            ctx.fillStyle = laneGrad;
+            ctx.fillRect(laneLeft, hingeY, laneW, H - hingeY);
+            ctx.restore();
+
+            // Natural oak/maple side rails framing the lane
+            ctx.fillStyle = woodPattern || '#c89b6e';
+            ctx.fillRect(0, hingeY, laneLeft, H - hingeY);
+            ctx.fillRect(laneLeft + laneW, hingeY, laneLeft, H - hingeY);
+
+            // Inner rail shadow / highlight (glows amber while swiping)
+            const railColor = isDragging ? 'rgba(229, 57, 53, 0.75)' : 'rgba(255, 255, 255, 0.18)';
+            ctx.fillStyle = railColor;
+            ctx.fillRect(laneLeft - 3, hingeY, 3, H - hingeY);
+            ctx.fillRect(laneLeft + laneW, hingeY, 3, H - hingeY);
+
+            // Classic silver center art-deco arrow pinstripe
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(W * 0.5, hingeY + 24);
+            ctx.lineTo(W * 0.5, H - 36);
+            ctx.stroke();
+            // Upward arrowhead
+            ctx.beginPath();
+            ctx.moveTo(W * 0.5 - 8, hingeY + 36);
+            ctx.lineTo(W * 0.5, hingeY + 22);
+            ctx.lineTo(W * 0.5 + 8, hingeY + 36);
+            ctx.stroke();
+            ctx.restore();
+
+            // Tabletop Mode: Draw row of remaining wooden balls in bottom corner trough
+            if (isTabletopMode) {
+                const startX = laneLeft + 24;
+                const startY = H - 24;
+                for (let i = 0; i < Math.min(ballsLeft, 9); i++) {
+                    const bx = startX + i * 20;
+                    const grad = ctx.createRadialGradient(bx - 3, startY - 3, 1, bx, startY, 8);
+                    grad.addColorStop(0, '#fef3c7');
+                    grad.addColorStop(0.6, '#d9a466');
+                    grad.addColorStop(1, '#6b4226');
+                    ctx.beginPath();
+                    ctx.arc(bx, startY, 7, 0, Math.PI * 2);
+                    ctx.fillStyle = grad;
+                    ctx.fill();
+                }
+            }
+
+            // Live translucent aim & power trajectory rail while dragging
+            if (isDragging && dragCurrent.y < dragStart.y - 10) {
+                const sx = W * 0.5;
+                const sy = H * (isTabletopMode ? 0.85 : 0.86);
+                const ex = sx + (dragCurrent.x - dragStart.x) * 0.65;
+                const ey = Math.max(hingeY + 16, sy + (dragCurrent.y - dragStart.y) * 0.72);
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(sx, sy);
+                ctx.lineTo(ex, ey);
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.82)';
+                ctx.lineWidth = 4;
+                ctx.lineCap = 'round';
+                ctx.setLineDash([7, 7]);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function drawHingeDivider() {
+            if (!isTabletopMode) {
+                // Subtle seamless ramp line in Flat mode
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+                ctx.fillRect(0, hingeY - 2, W, 4);
+                return;
+            }
+            // Dramatic metallic recessed hinge crease in Tabletop Mode
+            const seamH = 14;
+            const grad = ctx.createLinearGradient(0, hingeY - seamH / 2, 0, hingeY + seamH / 2);
+            grad.addColorStop(0, '#070605');
+            grad.addColorStop(0.3, '#3b3733');
+            grad.addColorStop(0.5, '#0c0a09');
+            grad.addColorStop(0.75, '#44403c');
+            grad.addColorStop(1, '#12100e');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, hingeY - seamH / 2, W, seamH);
+        }
+
+        function drawBall() {
+            if (ball.state === 'missed') return;
+            const bx = ball.x * W;
+            const by = ball.y * H;
+
+            // Perspective scaling + chute drop shrink
+            let scale = 0.56 + 0.44 * Math.max(0, Math.min(1, ball.y));
+            if (ball.state === 'dropping') {
+                scale *= Math.max(0.18, 1 - ball.dropProgress * 0.82);
+            }
+            const r = ball.baseRadius * scale;
+            const liftPx = ball.z * H * 0.9;
+
+            // Dynamic drop shadow (separates from ball as it lifts into the air)
+            ctx.beginPath();
+            ctx.ellipse(
+                bx,
+                by + r * 0.42 + liftPx * 0.25,
+                r * (0.9 - ball.z * 1.2),
+                r * (0.55 - ball.z * 0.6),
+                0, 0, Math.PI * 2
+            );
+            ctx.fillStyle = `rgba(0, 0, 0, ${Math.max(0.15, 0.48 - ball.z * 2)})`;
+            ctx.fill();
+
+            // Subtle motion trail
+            if (ball.state === 'rolling' && ball.trail.length > 1) {
+                for (let i = 0; i < ball.trail.length; i++) {
+                    const pt = ball.trail[i];
+                    const a = (i / ball.trail.length) * 0.22;
+                    ctx.beginPath();
+                    ctx.arc(pt.x * W, pt.y * H - pt.z * H * 0.9, r * 0.72, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 232, 185, ${a})`;
+                    ctx.fill();
+                }
+            }
+
+            // Shaded 3D wooden Skee-Ball sphere
+            const drawY = by - liftPx;
+            const ballGrad = ctx.createRadialGradient(bx - r * 0.3, drawY - r * 0.3, r * 0.1, bx, drawY, r);
+            if (ball.state === 'dropping') {
+                ballGrad.addColorStop(0, '#9c7c52');
+                ballGrad.addColorStop(1, '#1c1208');
+            } else {
+                ballGrad.addColorStop(0, '#fef3c7');
+                ballGrad.addColorStop(0.45, '#dfa866');
+                ballGrad.addColorStop(0.85, '#8c5623');
+                ballGrad.addColorStop(1, '#47280d');
+            }
+
+            ctx.beginPath();
+            ctx.arc(bx, drawY, r, 0, Math.PI * 2);
+            ctx.fillStyle = ballGrad;
+            ctx.fill();
+
+            // Glossy specular highlight
+            ctx.beginPath();
+            ctx.arc(bx - r * 0.28, drawY - r * 0.28, r * 0.22, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${ball.state === 'dropping' ? 0.15 : 0.45})`;
+            ctx.fill();
+        }
+
+        function drawParticles() {
+            for (const p of particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.alpha);
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = p.color;
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function renderLoop() {
+            updatePhysics();
+            ctx.clearRect(0, 0, W, H);
+            drawBackboardAndHoles();
+            drawLane();
+            drawHingeDivider();
+            drawBall();
+            drawParticles();
+            requestAnimationFrame(renderLoop);
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        window.onload = function () {
+            resizeCanvas();
+            updateHUD();
+            triggerCoinInsert();
+            renderLoop();
+        };
+    </script>
+</body>
+</html>
