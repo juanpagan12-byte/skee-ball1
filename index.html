@@ -1,4 +1,5 @@
-<!DOCTYPE html>
+
+        <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -8,6 +9,9 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Firebase Compat SDKs (App + Firestore) for Single-File Live Leaderboard -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <style>
         /* =========================================================
            Base Reset & Modern Boutique Arcade Styling
@@ -299,6 +303,107 @@
             75%  { opacity: 1; transform: translateY(-16px) scaleY(1.0); }
             100% { opacity: 0; transform: translateY(-34px) scaleY(0.95); }
         }
+
+        /* =========================================================
+           Right-Side Ball Return Window (Remaining vs. Reloading)
+           ========================================================= */
+        #ball-window-unit {
+            position: fixed;
+            right: 16px;
+            bottom: 112px;
+            z-index: 22;
+            width: 56px;
+            padding: 8px 6px;
+            border-radius: 16px;
+            background: linear-gradient(145deg, #272421, #12100e);
+            border: 1.5px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ball-window-label {
+            font-size: 8px;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            color: #d6d3d1;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .ball-chamber {
+            width: 100%;
+            min-height: 22px;
+            padding: 5px 4px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.75);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+            overflow: hidden;
+        }
+
+        .ball-divider {
+            width: 82%;
+            height: 2px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, transparent, #22d3ee, transparent);
+            box-shadow: 0 0 8px rgba(34, 211, 238, 0.55);
+        }
+
+        .window-ball {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 32%, #fef3c7, #dfa866 52%, #7c4a1d 100%);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.75), inset -1px -2px 3px rgba(0, 0, 0, 0.45);
+            transition: transform 0.25s ease, opacity 0.25s ease;
+        }
+
+        .window-ball.used {
+            opacity: 0.58;
+            filter: saturate(0.65) brightness(0.85);
+        }
+
+        .window-ball.used.bouncing-in {
+            animation: ballBowlingReturn 0.92s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        @keyframes ballBowlingReturn {
+            0%   { opacity: 0; transform: translate(0px, -68px) rotate(-540deg) scale(0.92); }
+            12%  { opacity: 0.88; transform: translate(0px, -50px) rotate(-420deg) scale(0.96); }
+            55%  { opacity: 0.72; transform: translate(0px, 2px) rotate(-60deg) scaleY(0.90) scaleX(1.06); }
+            68%  { opacity: 0.64; transform: translate(0px, -9px) rotate(-22deg) scaleY(1.03) scaleX(0.97); }
+            82%  { opacity: 0.60; transform: translate(0px, 0px) rotate(-4deg) scaleY(0.96) scaleX(1.02); }
+            91%  { opacity: 0.59; transform: translate(0px, -2px) rotate(1deg) scale(1.0); }
+            100% { opacity: 0.58; transform: translate(0px, 0px) rotate(0deg) scale(1); }
+        }
+
+        @keyframes ballBounceInChute {
+            0%   { opacity: 0; transform: translateY(-42px) scale(0.75); }
+            18%  { opacity: 0.85; }
+            36%  { opacity: 0.65; transform: translateY(0px) scaleY(0.82) scaleX(1.14); }
+            54%  { opacity: 0.62; transform: translateY(-16px) scaleY(1.06) scaleX(0.95); }
+            70%  { opacity: 0.60; transform: translateY(0px) scaleY(0.90) scaleX(1.07); }
+            84%  { opacity: 0.59; transform: translateY(-6px) scaleY(1.02) scaleX(0.98); }
+            94%  { opacity: 0.58; transform: translateY(0px) scaleY(0.97) scaleX(1.02); }
+            100% { opacity: 0.58; transform: translateY(0px) scale(1); }
+        }
+
+        #ball-window-unit.reloading .window-ball.used {
+            animation: ballReloadPulse 0.9s ease-in-out infinite;
+        }
+
+        @keyframes ballReloadPulse {
+            0%, 100% { opacity: 0.45; transform: translateY(0); }
+            50%      { opacity: 1; transform: translateY(-5px) scale(1.08); filter: saturate(1.1) brightness(1.1); }
+        }
     </style>
 </head>
 <body>
@@ -368,6 +473,13 @@
                     </svg>
                 </button>
             </div>
+        </div>
+
+        <!-- Live Global Scoreboard Ticker Pill -->
+        <div id="live-scoreboard-ticker" class="pointer-events-auto fixed left-1/2 -translate-x-1/2 z-20 glass-pill rounded-full px-3.5 py-1.5 flex items-center gap-2.5 text-[11px] font-semibold text-stone-100 cursor-pointer hover:bg-white/10 active:scale-95 transition" style="top: 64px;" title="View Live Scoreboard">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399] animate-pulse"></span>
+            <span class="uppercase tracking-[0.12em] text-stone-400 text-[9px] font-bold">Live</span>
+            <span id="ticker-entry" class="led-text text-amber-300 font-bold whitespace-nowrap">ACE • 1250</span>
         </div>
 
         <!-- Subtle Flex Mode Active Pill (Only visible in Tabletop Mode) -->
@@ -446,6 +558,15 @@
                 </div>
             </div>
         </div>
+
+        <!-- Right-Side Ball Window (Remaining vs. Reloading) -->
+        <div id="ball-window-unit" aria-label="Ball Return Window">
+            <span id="ball-chamber-status" class="ball-window-label text-cyan-300">Used</span>
+            <div id="ball-chamber-used" class="ball-chamber"></div>
+            <div class="ball-divider"></div>
+            <div id="ball-chamber-ready" class="ball-chamber"></div>
+            <span class="ball-window-label">Ready</span>
+        </div>
     </div>
 
     <script>
@@ -519,7 +640,7 @@
             playWoodClack(intensity = 0.6) {
                 const ctx = this.ensure();
                 if (!ctx) return;
-                const now = ctx.currentTime;
+                const now = this.ctx.currentTime;
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'triangle';
@@ -541,7 +662,7 @@
             playChuteDrop() {
                 const ctx = this.ensure();
                 if (!ctx) return;
-                const now = ctx.currentTime;
+                const now = this.ctx.currentTime;
                 const osc = ctx.createOscillator();
                 const gain = ctx.createGain();
                 osc.type = 'sine';
@@ -558,7 +679,7 @@
             playCoinInsert() {
                 const ctx = this.ensure();
                 if (!ctx) return;
-                const now = ctx.currentTime;
+                const now = this.ctx.currentTime;
                 // Metallic coin clink + internal chute drop
                 const tones = [
                     { f: 1480, t: 0,    d: 0.12, v: 0.14 },
@@ -582,7 +703,7 @@
             playTicketDispense() {
                 const ctx = this.ensure();
                 if (!ctx) return;
-                const now = ctx.currentTime;
+                const now = this.ctx.currentTime;
                 // Rapid mechanical zip-zip dispenser clicks
                 for (let i = 0; i < 4; i++) {
                     const start = now + i * 0.07;
@@ -603,19 +724,20 @@
             playScoreChime(points) {
                 const ctx = this.ensure();
                 if (!ctx) return;
-                const now = ctx.currentTime;
+                const now = this.ctx.currentTime;
                 let freqs = [392, 494];
                 if (points === 20) freqs = [440, 554];
                 if (points === 30) freqs = [494, 659];
                 if (points === 40) freqs = [523, 659, 784];
                 if (points === 50) freqs = [587, 740, 880];
                 if (points === 100) freqs = [523, 659, 784, 1046, 1318];
+                if (points === 500) freqs = [587, 784, 988, 1175, 1568, 1976];
 
                 freqs.forEach((f, i) => {
                     const start = now + i * 0.06;
                     const osc = ctx.createOscillator();
                     const gain = ctx.createGain();
-                    osc.type = points === 100 ? 'triangle' : 'sine';
+                    osc.type = points >= 100 ? 'triangle' : 'sine';
                     osc.frequency.setValueAtTime(f, start);
                     gain.gain.setValueAtTime(0.14, start);
                     gain.gain.exponentialRampToValueAtTime(0.001, start + 0.34);
@@ -662,6 +784,10 @@
         const ticketCountEl = document.getElementById('ticket-count');
         const ticketStripEl = document.getElementById('ticket-strip');
         const ticketStripValEl = document.getElementById('ticket-strip-val');
+        const ballWindowUnit = document.getElementById('ball-window-unit');
+        const ballChamberReadyEl = document.getElementById('ball-chamber-ready');
+        const ballChamberUsedEl = document.getElementById('ball-chamber-used');
+        const ballChamberStatusEl = document.getElementById('ball-chamber-status');
         const muteBtn = document.getElementById('mute-btn');
         const iconSoundOn = document.getElementById('icon-sound-on');
         const iconSoundOff = document.getElementById('icon-sound-off');
@@ -720,8 +846,10 @@
         function getTargetRings() {
             const topY = isTabletopMode ? 0.135 : 0.145;
             return [
-                { id: '100L', points: 100, cx: 0.24, cy: topY, r: 0.092, color: '#facc15' },
-                { id: '100R', points: 100, cx: 0.76, cy: topY, r: 0.092, color: '#facc15' },
+                { id: '500L', points: 500, cx: 0.24, cy: topY - 0.035, r: 0.046, color: '#e879f9' },
+                { id: '500R', points: 500, cx: 0.76, cy: topY - 0.035, r: 0.046, color: '#e879f9' },
+                { id: '100L', points: 100, cx: 0.33, cy: topY + 0.045, r: 0.068, color: '#facc15' },
+                { id: '100R', points: 100, cx: 0.67, cy: topY + 0.045, r: 0.068, color: '#facc15' },
                 { id: '50',   points: 50,  cx: 0.50, cy: topY, r: 0.092, color: '#fb7185' },
                 { id: '40',   points: 40,  cx: 0.50, cy: topY + 0.085, r: 0.086, color: '#fb923c' },
                 { id: '30',   points: 30,  cx: 0.50, cy: topY + 0.165, r: 0.086, color: '#a3e635' },
@@ -767,27 +895,120 @@
             triggerCoinInsert();
         }
 
-        // Top Scoreboard Storage (Local per device)
+        // Top Scoreboard Storage (Live Firebase Firestore + Local Fallback)
+        const firebaseConfig = {
+            apiKey: "AIzaSyBFabH0oNgv9x5qsd_Ku1GJ5pA7RlfmosU", // Double-check this character if you copied via OCR
+            authDomain: "skee-ball-leaderboard.firebaseapp.com",
+            projectId: "skee-ball-leaderboard",
+            storageBucket: "skee-ball-leaderboard.firebasestorage.app",
+            messagingSenderId: "679713998296",
+            appId: "1:679713998296:web:723d64435799a340955ead"
+        };
+
+        let db = null;
+        let liveScoresCache = null;
+
+        try {
+            if (window.firebase && !firebase.apps.length) {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+            } else if (window.firebase) {
+                db = firebase.firestore();
+            }
+        } catch (err) {
+            console.warn('Firebase init skipped, using local leaderboard:', err);
+        }
+
+        const tickerEntryEl = document.getElementById('ticker-entry');
+        const liveTickerBtn = document.getElementById('live-scoreboard-ticker');
+        let liveTickerIndex = 0;
+        let broadcastChannel = null;
+        try {
+            if ('BroadcastChannel' in window) {
+                broadcastChannel = new BroadcastChannel('modern_foldable_skeeball_live_board');
+                broadcastChannel.onmessage = () => {
+                    renderLeaderboard();
+                    updateLiveTicker();
+                };
+            }
+        } catch (_) {}
+
+        // Subscribe to real-time updates from Firestore
+        if (db) {
+            try {
+                db.collection('leaderboard')
+                    .orderBy('score', 'desc')
+                    .limit(10)
+                    .onSnapshot((snapshot) => {
+                        liveScoresCache = snapshot.docs.map((doc) => doc.data());
+                        renderLeaderboard();
+                        updateLiveTicker();
+                    }, (err) => {
+                        console.warn('Firestore live sync error:', err);
+                    });
+            } catch (_) {}
+        }
+
         function loadLeaderboard() {
+            if (Array.isArray(liveScoresCache) && liveScoresCache.length > 0) {
+                return liveScoresCache;
+            }
             try {
                 const raw = localStorage.getItem(LEADERBOARD_KEY);
                 const parsed = raw ? JSON.parse(raw) : [];
-                return Array.isArray(parsed) ? parsed : [];
-            } catch (_) {
-                return [];
-            }
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            } catch (_) {}
+            return [
+                { name: 'ACE', score: 1250, date: Date.now() - 86400000 },
+                { name: 'NOVA', score: 940, date: Date.now() - 43200000 },
+                { name: 'MAX', score: 780, date: Date.now() - 21600000 },
+                { name: 'KAI', score: 560, date: Date.now() - 7200000 }
+            ];
         }
 
         function saveToLeaderboard(name, pts) {
             const cleanName = (name || 'Player').trim().slice(0, 12) || 'Player';
-            const board = loadLeaderboard();
-            board.push({ name: cleanName, score: pts, date: Date.now() });
+            const entry = { name: cleanName, score: pts, date: Date.now() };
+
+            // Push to Firebase Firestore if connected
+            if (db) {
+                db.collection('leaderboard').add(entry).catch((err) => {
+                    console.warn('Failed to save score to Firestore:', err);
+                });
+            }
+
+            // Always update local cache immediately for instant feedback
+            const board = loadLeaderboard().slice();
+            board.push(entry);
             board.sort((a, b) => b.score - a.score);
             const top10 = board.slice(0, 10);
             try {
                 localStorage.setItem(LEADERBOARD_KEY, JSON.stringify(top10));
             } catch (_) {}
+            if (broadcastChannel) broadcastChannel.postMessage({ type: 'score_updated' });
             renderLeaderboard();
+            updateLiveTicker();
+        }
+
+        function updateLiveTicker() {
+            if (!tickerEntryEl) return;
+            const board = loadLeaderboard();
+            if (board.length === 0) {
+                tickerEntryEl.textContent = 'No scores yet';
+                return;
+            }
+            const entry = board[liveTickerIndex % board.length];
+            const safeName = String(entry.name).replace(/[<>&"']/g, '').toUpperCase();
+            tickerEntryEl.textContent = `#${(liveTickerIndex % board.length) + 1} ${safeName} • ${entry.score}`;
+            liveTickerIndex = (liveTickerIndex + 1) % board.length;
+        }
+        setInterval(updateLiveTicker, 3200);
+
+        if (liveTickerBtn) {
+            liveTickerBtn.addEventListener('click', () => {
+                renderLeaderboard();
+                leaderboardModal.classList.remove('opacity-0', 'pointer-events-none');
+            });
         }
 
         function renderLeaderboard() {
@@ -963,6 +1184,41 @@
             hudScoreEl.textContent = score;
             hudBallsEl.textContent = ballsLeft;
             hudHighEl.textContent = highScore;
+            updateBallWindow();
+        }
+
+        function updateBallWindow() {
+            if (!ballChamberReadyEl || !ballChamberUsedEl) return;
+            const totalBalls = 9;
+            const readyCount = Math.max(0, Math.min(totalBalls, ballsLeft));
+            const usedCount = totalBalls - readyCount;
+            const prevUsedCount = ballChamberUsedEl.children.length;
+
+            ballChamberReadyEl.innerHTML = '';
+            for (let i = 0; i < readyCount; i++) {
+                const dot = document.createElement('div');
+                dot.className = 'window-ball';
+                ballChamberReadyEl.appendChild(dot);
+            }
+
+            ballChamberUsedEl.innerHTML = '';
+            for (let i = 0; i < usedCount; i++) {
+                const dot = document.createElement('div');
+                const isNewDrop = (i === 0 && usedCount > prevUsedCount);
+                dot.className = isNewDrop ? 'window-ball used bouncing-in' : 'window-ball used';
+                if (readyCount === 0) {
+                    dot.style.animationDelay = `${(usedCount - 1 - i) * 0.08}s`;
+                }
+                ballChamberUsedEl.appendChild(dot);
+            }
+
+            if (readyCount === 0) {
+                ballWindowUnit.classList.add('reloading');
+                ballChamberStatusEl.textContent = 'Reload...';
+            } else {
+                ballWindowUnit.classList.remove('reloading');
+                ballChamberStatusEl.textContent = 'Used';
+            }
         }
 
         function showPopup(text, color) {
@@ -1021,18 +1277,6 @@
             finalHighEl.textContent = highScore;
             newHighBadgeEl.classList.toggle('hidden', !isNewHigh);
             gameOverModal.classList.remove('opacity-0', 'pointer-events-none');
-        }
-
-        function restartGame() {
-            score = 0;
-            ballsLeft = 9;
-            isGameOver = false;
-            activeHitRingId = null;
-            hitRingGlow = 0;
-            particles = [];
-            gameOverModal.classList.add('opacity-0', 'pointer-events-none');
-            resetBall();
-            updateHUD();
         }
 
         function resizeCanvas() {
@@ -1734,6 +1978,7 @@
         window.onload = function () {
             resizeCanvas();
             updateHUD();
+            updateLiveTicker();
             triggerCoinInsert();
             renderLoop();
         };
