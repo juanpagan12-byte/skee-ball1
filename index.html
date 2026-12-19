@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Modern Foldable Skee-Ball — Flex Edition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Modern Foldable Skee-Ball</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -105,27 +105,37 @@
             }
         }
 
-        /* =========================================================
-           Arcade Coin Slot & Quarter Drop Animation
-           ========================================================= */
-        #coin-slot-unit {
+        /* Landscape / Book-Mode foldable optimization */
+        @media (horizontal-viewport-segments: 2) {
+            #live-scoreboard-ticker {
+                top: 14px !important;
+            }
+            #ball-window-unit {
+                right: 24px;
+                bottom: 118px;
+            }
+        }
+
+        /* Compact Flex Quick-Bar for one-handed thumb reach in Tabletop mode */
+        #flex-quick-bar {
             position: fixed;
-            left: 16px;
-            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
             z-index: 22;
-            width: 58px;
-            height: 78px;
-            border-radius: 12px;
-            background: linear-gradient(145deg, #2c2926, #141210);
-            border: 1.5px solid rgba(255, 255, 255, 0.16);
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-            display: flex;
-            flex-direction: column;
+            display: none;
             align-items: center;
-            justify-content: center;
-            gap: 6px;
-            cursor: pointer;
-            transition: transform 0.15s ease;
+            gap: 8px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(16, 14, 12, 0.82);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(34, 211, 238, 0.28);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+        }
+
+        #flex-quick-bar.active {
+            display: flex;
         }
 
         #coin-slot-unit:active {
@@ -404,52 +414,17 @@
             50%      { opacity: 1; transform: translateY(-5px) scale(1.08); filter: saturate(1.1) brightness(1.1); }
         }
 
-        /* Foldable-first responsive polish */
-        :root {
-            --safe-top: env(safe-area-inset-top, 0px);
-            --safe-right: env(safe-area-inset-right, 0px);
-            --safe-bottom: env(safe-area-inset-bottom, 0px);
-            --safe-left: env(safe-area-inset-left, 0px);
+        /* Make ticket dispenser interactive as a Shop button */
+        #ticket-slot-unit {
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
         }
-        #app-shell { padding: 0; }
-        #game-canvas { width: 100%; height: 100%; }
-        .pointer-events-none.fixed.top-0 {
-            padding-top: calc(0.75rem + var(--safe-top));
-            padding-left: calc(0.75rem + var(--safe-left));
-            padding-right: calc(0.75rem + var(--safe-right));
+        #ticket-slot-unit:hover {
+            box-shadow: 0 10px 28px rgba(250, 204, 21, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
         }
-        #coin-slot-unit { left: calc(16px + var(--safe-left)); bottom: calc(20px + var(--safe-bottom)); }
-        #ticket-slot-unit { right: calc(16px + var(--safe-right)); bottom: calc(20px + var(--safe-bottom)); }
-        #ball-window-unit { right: calc(16px + var(--safe-right)); bottom: calc(112px + var(--safe-bottom)); }
-        button, #coin-slot-unit { touch-action: manipulation; }
-        button:focus-visible, input:focus-visible {
-            outline: 2px solid #67e8f9;
-            outline-offset: 3px;
+        #ticket-slot-unit:active {
+            transform: scale(0.95);
         }
-        #flex-status-badge { white-space: nowrap; }
-        @media (orientation: landscape) and (min-width: 700px) {
-            #score-popup { top: 30%; }
-            #swipe-hint { bottom: calc(18px + var(--safe-bottom)); }
-            #coin-slot-unit, #ticket-slot-unit { transform: scale(.9); transform-origin: bottom; }
-            #ball-window-unit { transform: scale(.9); transform-origin: bottom right; }
-            #live-scoreboard-ticker { top: calc(66px + var(--safe-top)) !important; }
-        }
-        @media (horizontal-viewport-segments: 2) {
-            #flex-status-badge { display: inline-flex; }
-        }
-        @media (max-width: 430px) {
-            .glass-pill { backdrop-filter: blur(16px); }
-            #ball-window-unit { width: 50px; }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            *, *::before, *::after {
-                animation-duration: .01ms !important;
-                animation-iteration-count: 1 !important;
-                scroll-behavior: auto !important;
-                transition-duration: .01ms !important;
-            }
-        }
-
     </style>
 </head>
 <body>
@@ -534,13 +509,13 @@
             <span>Flex Mode Active</span>
         </div>
 
-        <!-- Swipe Cue Overlay -->
-        <div id="swipe-hint" class="pointer-events-none fixed bottom-10 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center gap-1.5 transition-opacity duration-500">
-            <svg class="w-5 h-5 text-amber-300 animate-bounce" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 19V5"></path>
-                <path d="M5 12l7-7 7 7"></path>
-            </svg>
-            <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-amber-100/80 drop-shadow">Swipe up to roll</span>
+        <!-- One-Handed Flex Quick-Bar (Thumb-zone controls in Tabletop Mode) -->
+        <div id="flex-quick-bar" aria-label="Flex Mode Quick Controls">
+            <button id="flex-reset-btn" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-bold uppercase tracking-wider text-amber-300 active:scale-95 transition">Reset</button>
+            <div class="w-px h-3.5 bg-white/15"></div>
+            <button id="flex-flat-btn" class="px-2.5 py-1 rounded-full bg-cyan-400/15 hover:bg-cyan-400/25 text-[10px] font-bold uppercase tracking-wider text-cyan-200 active:scale-95 transition">Flat View</button>
+            <div class="w-px h-3.5 bg-white/15"></div>
+            <button id="flex-board-btn" class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[10px] font-bold uppercase tracking-wider text-stone-200 active:scale-95 transition">Scores</button>
         </div>
 
         <!-- Floating Score Popup -->
@@ -583,6 +558,28 @@
             </div>
         </div>
 
+        <!-- Ball Skin Shop Modal -->
+        <div id="shop-modal" class="fixed inset-0 z-30 flex items-center justify-center bg-black/75 backdrop-blur-sm opacity-0 pointer-events-none transition-opacity duration-300 p-4">
+            <div class="glass-pill rounded-3xl p-5 w-full max-w-sm flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex flex-col">
+                        <h2 class="text-sm font-extrabold uppercase tracking-[0.16em] text-amber-300">Ball Shop</h2>
+                        <span class="text-[10px] text-stone-400 font-medium">Spend tickets on special designs</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span id="shop-ticket-balance" class="led-text px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/40 text-xs font-extrabold text-amber-300">0 TKT</span>
+                        <button id="close-shop-btn" class="rounded-full p-1.5 text-stone-400 hover:text-white hover:bg-white/10 transition" aria-label="Close Shop">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div id="shop-grid" class="grid grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1"></div>
+            </div>
+        </div>
+
         <!-- Illuminated Arcade Coin Slot -->
         <div id="coin-slot-unit" title="Insert Coin / New Game" aria-label="Insert Coin to Start New Game">
             <div class="coin-return-plate">25¢</div>
@@ -592,9 +589,9 @@
             </div>
         </div>
 
-        <!-- Arcade Ticket Dispenser Slot -->
-        <div id="ticket-slot-unit" aria-label="Ticket Dispenser">
-            <div class="ticket-slot-label">Tickets</div>
+        <!-- Arcade Ticket Dispenser Slot (Tap to open Ball Shop) -->
+        <div id="ticket-slot-unit" title="Open Ball Shop" aria-label="Ticket Dispenser and Ball Shop">
+            <div class="ticket-slot-label">Shop</div>
             <div id="ticket-count" class="ticket-counter-pill">0</div>
             <div class="ticket-slit-housing">
                 <div class="ticket-slit"></div>
@@ -800,6 +797,61 @@
            ========================================================= */
         const HIGH_SCORE_KEY = 'modern_foldable_skeeball_high_v2';
         const LEADERBOARD_KEY = 'modern_foldable_skeeball_board_v1';
+        const TICKETS_KEY = 'modern_foldable_skeeball_tickets_v1';
+        const UNLOCKED_SKINS_KEY = 'modern_foldable_skeeball_skins_v1';
+        const EQUIPPED_SKIN_KEY = 'modern_foldable_skeeball_equipped_v1';
+
+        const BALL_SKINS = [
+            {
+                id: 'maple',
+                name: 'Classic Maple',
+                price: 0,
+                stops: ['#fef3c7', '#dfa866', '#8c5623', '#47280d'],
+                trail: 'rgba(255, 232, 185,',
+                css: 'radial-gradient(circle at 35% 32%, #fef3c7, #dfa866 52%, #7c4a1d 100%)'
+            },
+            {
+                id: 'neon',
+                name: 'Neon Cyber',
+                price: 25,
+                stops: ['#e0f2fe', '#22d3ee', '#0284c7', '#1e1b4b'],
+                trail: 'rgba(34, 211, 238,',
+                css: 'radial-gradient(circle at 35% 32%, #e0f2fe, #22d3ee 50%, #0284c7 85%, #1e1b4b 100%)'
+            },
+            {
+                id: 'magma',
+                name: 'Magma Core',
+                price: 50,
+                stops: ['#fef08a', '#f97316', '#dc2626', '#450a0a'],
+                trail: 'rgba(249, 115, 22,',
+                css: 'radial-gradient(circle at 35% 32%, #fef08a, #f97316 48%, #dc2626 82%, #450a0a 100%)'
+            },
+            {
+                id: 'ice',
+                name: 'Frozen Ice',
+                price: 75,
+                stops: ['#ffffff', '#bae6fd', '#38bdf8', '#0c4a6e'],
+                trail: 'rgba(186, 230, 253,',
+                css: 'radial-gradient(circle at 35% 32%, #ffffff, #bae6fd 48%, #38bdf8 82%, #0c4a6e 100%)'
+            },
+            {
+                id: 'galaxy',
+                name: 'Galaxy Swirl',
+                price: 120,
+                stops: ['#f5d0fe', '#c026d3', '#6d28d9', '#09090b'],
+                trail: 'rgba(192, 38, 211,',
+                css: 'radial-gradient(circle at 35% 32%, #f5d0fe, #c026d3 48%, #6d28d9 82%, #09090b 100%)'
+            },
+            {
+                id: 'gold',
+                name: 'Golden VIP',
+                price: 200,
+                stops: ['#fef9c3', '#facc15', '#ca8a04', '#713f12'],
+                trail: 'rgba(250, 204, 21,',
+                css: 'radial-gradient(circle at 35% 32%, #fef9c3, #facc15 48%, #ca8a04 82%, #713f12 100%)'
+            }
+        ];
+
         const canvas = document.getElementById('game-canvas');
         const ctx = canvas.getContext('2d');
 
@@ -817,6 +869,10 @@
         const modeLabelEl = document.getElementById('mode-label');
         const modeDotEl = document.getElementById('mode-dot');
         const flexStatusBadge = document.getElementById('flex-status-badge');
+        const flexQuickBar = document.getElementById('flex-quick-bar');
+        const flexResetBtn = document.getElementById('flex-reset-btn');
+        const flexFlatBtn = document.getElementById('flex-flat-btn');
+        const flexBoardBtn = document.getElementById('flex-board-btn');
         const swipeHintEl = document.getElementById('swipe-hint');
         const scorePopupEl = document.getElementById('score-popup');
         const gameOverModal = document.getElementById('game-over-modal');
@@ -830,6 +886,11 @@
         const ticketCountEl = document.getElementById('ticket-count');
         const ticketStripEl = document.getElementById('ticket-strip');
         const ticketStripValEl = document.getElementById('ticket-strip-val');
+        const ticketSlotUnit = document.getElementById('ticket-slot-unit');
+        const shopModal = document.getElementById('shop-modal');
+        const closeShopBtn = document.getElementById('close-shop-btn');
+        const shopGridEl = document.getElementById('shop-grid');
+        const shopTicketBalanceEl = document.getElementById('shop-ticket-balance');
         const ballWindowUnit = document.getElementById('ball-window-unit');
         const ballChamberReadyEl = document.getElementById('ball-chamber-ready');
         const ballChamberUsedEl = document.getElementById('ball-chamber-used');
@@ -850,7 +911,16 @@
 
         // Game state
         let score = 0;
-        let tickets = 0;
+        let tickets = parseInt(localStorage.getItem(TICKETS_KEY) || '0', 10) || 0;
+        let unlockedSkins = (() => {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(UNLOCKED_SKINS_KEY) || '["maple"]');
+                return Array.isArray(parsed) && parsed.length ? parsed : ['maple'];
+            } catch (_) {
+                return ['maple'];
+            }
+        })();
+        let equippedSkinId = localStorage.getItem(EQUIPPED_SKIN_KEY) || 'maple';
         let ballsLeft = 9;
         let highScore = parseInt(localStorage.getItem(HIGH_SCORE_KEY) || '0', 10) || 0;
         let isGameOver = false;
@@ -867,6 +937,8 @@
         let lightShowTimer = 0;
         let lightShowColor = '#facc15';
         let lightShowFrame = 0;
+        let hitStreak = 0;
+        let isOnFire = false;
 
         // Ball state
         const ball = {
@@ -916,7 +988,9 @@
         function triggerTicketDispense(points) {
             const won = Math.max(1, Math.round(points / 10));
             tickets += won;
+            try { localStorage.setItem(TICKETS_KEY, String(tickets)); } catch (_) {}
             if (ticketCountEl) ticketCountEl.textContent = tickets;
+            if (shopTicketBalanceEl) shopTicketBalanceEl.textContent = `${tickets} TKT`;
             if (ticketStripEl && ticketStripValEl) {
                 ticketStripValEl.textContent = `+${won}`;
                 ticketStripEl.classList.remove('dispense-anim');
@@ -926,11 +1000,71 @@
             sound.playTicketDispense();
         }
 
+        function getEquippedSkin() {
+            return BALL_SKINS.find(s => s.id === equippedSkinId) || BALL_SKINS[0];
+        }
+
+        function renderShop() {
+            if (!shopGridEl) return;
+            if (shopTicketBalanceEl) shopTicketBalanceEl.textContent = `${tickets} TKT`;
+            if (ticketCountEl) ticketCountEl.textContent = tickets;
+
+            shopGridEl.innerHTML = BALL_SKINS.map(skin => {
+                const isUnlocked = unlockedSkins.includes(skin.id);
+                const isEquipped = equippedSkinId === skin.id;
+                const canAfford = tickets >= skin.price;
+
+                let btnLabel = isEquipped ? 'Equipped' : (isUnlocked ? 'Equip' : `${skin.price} TKT`);
+                let btnClass = isEquipped
+                    ? 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/40'
+                    : isUnlocked
+                        ? 'bg-cyan-400/20 text-cyan-200 border border-cyan-400/40 hover:bg-cyan-400/30'
+                        : canAfford
+                            ? 'bg-amber-400 text-stone-950 hover:bg-amber-300'
+                            : 'bg-white/5 text-stone-500 border border-white/10 cursor-not-allowed';
+
+                return `
+                    <div class="flex flex-col items-center gap-2 p-3 rounded-2xl bg-black/45 border ${isEquipped ? 'border-emerald-400/50' : 'border-white/10'}">
+                        <div class="w-10 h-10 rounded-full shadow-lg" style="background: ${skin.css};"></div>
+                        <span class="text-xs font-bold text-stone-100 text-center leading-tight">${skin.name}</span>
+                        <button data-skin-id="${skin.id}" class="shop-skin-btn w-full rounded-xl py-1.5 text-[11px] font-extrabold uppercase tracking-wider transition active:scale-95 ${btnClass}">${btnLabel}</button>
+                    </div>
+                `;
+            }).join('');
+
+            shopGridEl.querySelectorAll('.shop-skin-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const skinId = btn.getAttribute('data-skin-id');
+                    const skin = BALL_SKINS.find(s => s.id === skinId);
+                    if (!skin) return;
+
+                    if (unlockedSkins.includes(skin.id)) {
+                        equippedSkinId = skin.id;
+                        localStorage.setItem(EQUIPPED_SKIN_KEY, equippedSkinId);
+                        sound.playWoodClack(0.7);
+                    } else if (tickets >= skin.price) {
+                        tickets -= skin.price;
+                        unlockedSkins.push(skin.id);
+                        equippedSkinId = skin.id;
+                        localStorage.setItem(TICKETS_KEY, String(tickets));
+                        localStorage.setItem(UNLOCKED_SKINS_KEY, JSON.stringify(unlockedSkins));
+                        localStorage.setItem(EQUIPPED_SKIN_KEY, equippedSkinId);
+                        sound.playScoreChime(100);
+                        triggerHaptic([20, 20, 35]);
+                    } else {
+                        return;
+                    }
+                    renderShop();
+                    updateBallWindow();
+                });
+            });
+        }
+
         function restartGame() {
             score = 0;
-            tickets = 0;
-            if (ticketCountEl) ticketCountEl.textContent = '0';
             ballsLeft = 9;
+            hitStreak = 0;
+            isOnFire = false;
             isGameOver = false;
             activeHitRingId = null;
             hitRingGlow = 0;
@@ -1130,53 +1264,31 @@
            ========================================================= */
         let manualOverride = false;
 
-        let isBookPosture = false;
-
         function detectFoldState() {
-            let horizontalHinge = false;
-            isBookPosture = false;
+            let detected = false;
             try {
-                let segments = [];
-                if (window.getWindowSegments) {
-                    segments = window.getWindowSegments();
-                } else if (window.visualViewport && window.visualViewport.segments) {
-                    segments = window.visualViewport.segments;
-                }
-
-                if (segments && segments.length >= 2) {
-                    const a = segments[0];
-                    const b = segments[1];
-                    const ax = Number(a.left ?? a.x ?? 0);
-                    const ay = Number(a.top ?? a.y ?? 0);
-                    const aw = Number(a.width ?? 0);
-                    const ah = Number(a.height ?? 0);
-                    const bx = Number(b.left ?? b.x ?? 0);
-                    const by = Number(b.top ?? b.y ?? 0);
-                    const bw = Number(b.width ?? 0);
-                    const bh = Number(b.height ?? 0);
-
-                    // Two vertically stacked panes: the hinge runs horizontally.
-                    if (Math.abs(ay - by) > Math.abs(ax - bx)) {
-                        horizontalHinge = true;
-                        // The hinge is the boundary between the two viewport segments.
-                        hingeY = Math.min(ay + ah, by + bh);
-                    } else {
-                        // Book posture: two panes side-by-side. Keep the game in its
-                        // normal layout rather than pretending the hinge is horizontal.
-                        isBookPosture = true;
+                // 1. Visual Viewport Segments API (gives exact hinge coordinate)
+                if (window.visualViewport && window.visualViewport.segments && window.visualViewport.segments.length >= 2) {
+                    const segs = window.visualViewport.segments;
+                    if (Math.abs(segs[0].top - segs[1].top) > 10) {
+                        detected = true;
+                        hingeY = segs[1].top;
                     }
-                } else if (window.matchMedia &&
-                    window.matchMedia('(horizontal-viewport-segments: 2)').matches) {
-                    horizontalHinge = true;
+                }
+                // 2. CSS Media Query: vertical-viewport-segments
+                else if (window.matchMedia && window.matchMedia('(vertical-viewport-segments: 2)').matches) {
+                    detected = true;
                     hingeY = H * 0.5;
-                } else if (navigator.devicePosture &&
-                    navigator.devicePosture.type === 'folded') {
-                    horizontalHinge = true;
+                }
+                // 3. Device Posture API (Chromium / Samsung Internet foldable support)
+                else if (navigator.devicePosture && navigator.devicePosture.type === 'folded') {
+                    detected = true;
                     hingeY = H * 0.5;
                 }
             } catch (_) {}
-            return horizontalHinge;
+            return detected;
         }
+
         function syncFoldModeFromHardware() {
             if (manualOverride) return;
             const folded = detectFoldState();
@@ -1198,8 +1310,13 @@
             if (isTabletopMode) {
                 flexStatusBadge.classList.remove('hidden');
                 flexStatusBadge.style.top = `calc(${hingeY}px - 28px)`;
+                if (flexQuickBar) {
+                    flexQuickBar.classList.add('active');
+                    flexQuickBar.style.top = `calc(${hingeY}px + 12px)`;
+                }
             } else {
                 flexStatusBadge.classList.add('hidden');
+                if (flexQuickBar) flexQuickBar.classList.remove('active');
             }
             if (ball.state === 'ready') {
                 ball.y = isTabletopMode ? 0.85 : 0.86;
@@ -1209,15 +1326,13 @@
         // Listen for hardware fold/unfold changes automatically
         if (window.matchMedia) {
             try {
+                const segMq = window.matchMedia('(vertical-viewport-segments: 2)');
                 const onSegChange = () => {
                     manualOverride = false;
                     syncFoldModeFromHardware();
                 };
-                ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)'].forEach((query) => {
-                    const mq = window.matchMedia(query);
-                    if (mq.addEventListener) mq.addEventListener('change', onSegChange);
-                    else if (mq.addListener) mq.addListener(onSegChange);
-                });
+                if (segMq.addEventListener) segMq.addEventListener('change', onSegChange);
+                else if (segMq.addListener) segMq.addListener(onSegChange);
             } catch (_) {}
         }
 
@@ -1241,6 +1356,17 @@
             setTabletopMode(!isTabletopMode);
         });
 
+        // Flex Quick-Bar thumb-zone handlers
+        if (flexResetBtn) flexResetBtn.addEventListener('click', restartGame);
+        if (flexFlatBtn) flexFlatBtn.addEventListener('click', () => {
+            manualOverride = true;
+            setTabletopMode(false);
+        });
+        if (flexBoardBtn) flexBoardBtn.addEventListener('click', () => {
+            renderLeaderboard();
+            leaderboardModal.classList.remove('opacity-0', 'pointer-events-none');
+        });
+
         /* =========================================================
            5. Helpers, Feedback & Game Flow
            ========================================================= */
@@ -1254,40 +1380,52 @@
             hudScoreEl.textContent = score;
             hudBallsEl.textContent = ballsLeft;
             hudHighEl.textContent = highScore;
+            if (ticketCountEl) ticketCountEl.textContent = tickets;
             updateBallWindow();
         }
 
         function updateBallWindow() {
-            if (!ballChamberReadyEl || !ballChamberUsedEl) return;
+            if (!ballChamberReadyEl || !ballChamberUsedEl || !ballWindowUnit) return;
             const totalBalls = 9;
-            const readyCount = Math.max(0, Math.min(totalBalls, ballsLeft));
-            const usedCount = totalBalls - readyCount;
-            const prevUsedCount = ballChamberUsedEl.children.length;
+            const usedCount = Math.max(0, totalBalls - ballsLeft);
+            const activeSkin = getEquippedSkin();
 
+            // Render Ready (remaining) balls in bottom chamber
             ballChamberReadyEl.innerHTML = '';
-            for (let i = 0; i < readyCount; i++) {
-                const dot = document.createElement('div');
-                dot.className = 'window-ball';
-                ballChamberReadyEl.appendChild(dot);
+            for (let i = 0; i < Math.max(0, ballsLeft); i++) {
+                const el = document.createElement('div');
+                el.className = 'window-ball';
+                el.style.background = activeSkin.css;
+                ballChamberReadyEl.appendChild(el);
             }
 
-            ballChamberUsedEl.innerHTML = '';
-            for (let i = 0; i < usedCount; i++) {
-                const dot = document.createElement('div');
-                const isNewDrop = (i === 0 && usedCount > prevUsedCount);
-                dot.className = isNewDrop ? 'window-ball used bouncing-in' : 'window-ball used';
-                if (readyCount === 0) {
-                    dot.style.animationDelay = `${(usedCount - 1 - i) * 0.08}s`;
+            // Render Used balls in top chamber
+            const prevUsedCount = ballChamberUsedEl.children.length;
+            if (usedCount === 0) {
+                ballChamberUsedEl.innerHTML = '';
+            } else if (usedCount > prevUsedCount) {
+                for (let i = prevUsedCount; i < usedCount; i++) {
+                    const el = document.createElement('div');
+                    el.className = 'window-ball used bouncing-in';
+                    el.style.background = activeSkin.css;
+                    ballChamberUsedEl.prepend(el);
                 }
-                ballChamberUsedEl.appendChild(dot);
+            } else if (usedCount < prevUsedCount) {
+                ballChamberUsedEl.innerHTML = '';
+                for (let i = 0; i < usedCount; i++) {
+                    const el = document.createElement('div');
+                    el.className = 'window-ball used';
+                    el.style.background = activeSkin.css;
+                    ballChamberUsedEl.appendChild(el);
+                }
             }
 
-            if (readyCount === 0) {
+            if (ballsLeft <= 0) {
                 ballWindowUnit.classList.add('reloading');
-                ballChamberStatusEl.textContent = 'Reload...';
+                if (ballChamberStatusEl) ballChamberStatusEl.textContent = 'Reload';
             } else {
                 ballWindowUnit.classList.remove('reloading');
-                ballChamberStatusEl.textContent = 'Used';
+                if (ballChamberStatusEl) ballChamberStatusEl.textContent = 'Used';
             }
         }
 
@@ -1374,7 +1512,6 @@
             const py = e.clientY - rect.top;
             if (py < (isTabletopMode ? hingeY : H * 0.48)) return;
             isDragging = true;
-            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
             dragStart = { x: px, y: py, t: performance.now() };
             dragCurrent = { x: px, y: py };
             sound.ensure();
@@ -1398,12 +1535,11 @@
 
             if (!hasRolledOnce) {
                 hasRolledOnce = true;
-                swipeHintEl.style.opacity = '0';
+                if (swipeHintEl) swipeHintEl.style.opacity = '0';
             }
 
-            const powerBoost = Math.min(1.8, Math.max(0.72, 205 / dt));
-            const playHeight = Math.max(1, H - (isTabletopMode ? hingeY : H * 0.48));
-            const rawVy = (dy / playHeight) * 0.095 * powerBoost;
+            const powerBoost = Math.min(1.65, Math.max(0.75, 195 / dt));
+            const rawVy = (dy / H) * 0.095 * powerBoost;
             const rawVx = (dx / W) * 0.088 * powerBoost;
 
             ball.vy = Math.max(-0.036, Math.min(-0.0155, rawVy));
@@ -1415,7 +1551,6 @@
             updateHUD();
             sound.startRollHum();
             sound.playWoodClack(0.5);
-            triggerHaptic(10);
         }
 
         canvas.addEventListener('pointerdown', onPointerDown);
@@ -1426,7 +1561,24 @@
         newGameBtn.addEventListener('click', restartGame);
         playAgainBtn.addEventListener('click', restartGame);
         coinSlotUnit.addEventListener('click', triggerCoinInsert);
-        // Leaderboard Modal & Save Controls
+        if (ticketSlotUnit) {
+            ticketSlotUnit.addEventListener('click', () => {
+                renderShop();
+                shopModal.classList.remove('opacity-0', 'pointer-events-none');
+            });
+        }
+        if (closeShopBtn) {
+            closeShopBtn.addEventListener('click', () => {
+                shopModal.classList.add('opacity-0', 'pointer-events-none');
+            });
+        }
+        if (shopModal) {
+            shopModal.addEventListener('click', (e) => {
+                if (e.target === shopModal) {
+                    shopModal.classList.add('opacity-0', 'pointer-events-none');
+                }
+            });
+        }
         leaderboardBtn.addEventListener('click', () => {
             renderLeaderboard();
             leaderboardModal.classList.remove('opacity-0', 'pointer-events-none');
@@ -1608,6 +1760,8 @@
             if (ball.y > 0.98 || ball.y < 0.06) {
                 sound.stopRollHum();
                 ball.state = 'missed';
+                hitStreak = 0;
+                isOnFire = false;
                 const missWords = [
                     'MISS!', 'BRICK!', 'WHOOPS!', 'OOF!', 'CLANK!',
                     'NOPE!', 'AIRBALL!', 'GUTTER!', 'SO CLOSE!', 'TRY AGAIN!',
@@ -1631,19 +1785,31 @@
             ball.x = m.x / W;
             ball.y = m.y / H;
 
-            score += ring.points;
+            // Award +50 bonus points on every made hole while on fire
+            const fireBonus = isOnFire ? 50 : 0;
+            const totalPoints = ring.points + fireBonus;
+
+            score += totalPoints;
+            hitStreak++;
+            if (hitStreak === 3 && !isOnFire) {
+                isOnFire = true;
+                showPopup('ON FIRE!', '#f97316');
+                spawnParticles(m.x, m.y, '#f97316', 32);
+            }
             activeHitRingId = ring.id;
             hitRingGlow = 1;
             lightShowTimer = ring.points >= 100 ? 110 : ring.points >= 50 ? 85 : 60;
-            lightShowColor = ring.color;
+            lightShowColor = isOnFire ? '#f97316' : ring.color;
             updateHUD();
 
             sound.playChuteDrop();
             sound.playScoreChime(ring.points);
-            triggerTicketDispense(ring.points);
+            triggerTicketDispense(totalPoints);
             triggerHaptic(ring.points >= 50 ? [30, 28, 45] : 22);
-            showPopup(`+${ring.points}`, ring.color);
-            spawnParticles(m.x, m.y, ring.color, ring.points >= 50 ? 28 : 16);
+            if (hitStreak !== 3) {
+                showPopup(fireBonus ? `FIRE +${totalPoints}` : `+${ring.points}`, fireBonus ? '#fb923c' : ring.color);
+            }
+            spawnParticles(m.x, m.y, isOnFire ? '#f97316' : ring.color, ring.points >= 50 ? 28 : 16);
         }
 
         /* =========================================================
@@ -1970,28 +2136,59 @@
             ctx.fill();
 
             // Subtle motion trail
+            const skin = getEquippedSkin();
             if (ball.state === 'rolling' && ball.trail.length > 1) {
                 for (let i = 0; i < ball.trail.length; i++) {
                     const pt = ball.trail[i];
-                    const a = (i / ball.trail.length) * 0.22;
+                    const a = (i / ball.trail.length) * (isOnFire ? 0.55 : 0.28);
                     ctx.beginPath();
-                    ctx.arc(pt.x * W, pt.y * H - pt.z * H * 0.9, r * 0.72, 0, Math.PI * 2);
-                    ctx.fillStyle = `rgba(255, 232, 185, ${a})`;
+                    ctx.arc(pt.x * W, pt.y * H - pt.z * H * 0.9, r * (isOnFire ? 0.95 : 0.72), 0, Math.PI * 2);
+                    ctx.fillStyle = isOnFire ? `rgba(249, 115, 22, ${a})` : `${skin.trail} ${a})`;
                     ctx.fill();
                 }
             }
 
-            // Shaded 3D wooden Skee-Ball sphere
+            // Shaded 3D Skee-Ball sphere with equipped skin (or Fire Mode aura)
             const drawY = by - liftPx;
+            if (isOnFire && ball.state !== 'dropping') {
+                ctx.save();
+                ctx.shadowColor = '#f97316';
+                ctx.shadowBlur = 26 + Math.sin(lightShowFrame * 0.45) * 6;
+                ctx.beginPath();
+                ctx.arc(bx, drawY, r * 1.18, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(251, 146, 60, 0.38)';
+                ctx.fill();
+                ctx.restore();
+
+                // Emit continuous fire sparks while rolling or ready
+                if (Math.random() < (ball.state === 'rolling' ? 0.75 : 0.3)) {
+                    particles.push({
+                        x: bx + (Math.random() - 0.5) * r * 1.2,
+                        y: drawY + (Math.random() - 0.5) * r * 0.6,
+                        vx: (Math.random() - 0.5) * 1.4,
+                        vy: -1.5 - Math.random() * 2.2,
+                        r: 2 + Math.random() * 3.5,
+                        color: Math.random() > 0.4 ? '#f97316' : '#fef08a',
+                        alpha: 0.95,
+                        life: 0.5
+                    });
+                }
+            }
+
             const ballGrad = ctx.createRadialGradient(bx - r * 0.3, drawY - r * 0.3, r * 0.1, bx, drawY, r);
             if (ball.state === 'dropping') {
-                ballGrad.addColorStop(0, '#9c7c52');
-                ballGrad.addColorStop(1, '#1c1208');
+                ballGrad.addColorStop(0, skin.stops[1]);
+                ballGrad.addColorStop(1, '#120e0a');
+            } else if (isOnFire) {
+                ballGrad.addColorStop(0, '#fef9c3');
+                ballGrad.addColorStop(0.35, '#fb923c');
+                ballGrad.addColorStop(0.75, '#dc2626');
+                ballGrad.addColorStop(1, '#7c2d12');
             } else {
-                ballGrad.addColorStop(0, '#fef3c7');
-                ballGrad.addColorStop(0.45, '#dfa866');
-                ballGrad.addColorStop(0.85, '#8c5623');
-                ballGrad.addColorStop(1, '#47280d');
+                ballGrad.addColorStop(0, skin.stops[0]);
+                ballGrad.addColorStop(0.45, skin.stops[1]);
+                ballGrad.addColorStop(0.85, skin.stops[2]);
+                ballGrad.addColorStop(1, skin.stops[3]);
             }
 
             ctx.beginPath();
@@ -2029,17 +2226,7 @@
             requestAnimationFrame(renderLoop);
         }
 
-        window.addEventListener('resize', resizeCanvas, { passive: true });
-        window.addEventListener('orientationchange', () => {
-            manualOverride = false;
-            setTimeout(() => { resizeCanvas(); syncFoldModeFromHardware(); }, 120);
-        }, { passive: true });
-        if (window.visualViewport) {
-            window.visualViewport.addEventListener('resize', () => {
-                resizeCanvas();
-                syncFoldModeFromHardware();
-            }, { passive: true });
-        }
+        window.addEventListener('resize', resizeCanvas);
         window.onload = function () {
             resizeCanvas();
             updateHUD();
