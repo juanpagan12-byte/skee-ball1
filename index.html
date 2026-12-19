@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Modern Foldable Skee-Ball</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Modern Foldable Skee-Ball — Flex Edition</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -403,6 +403,53 @@
             0%, 100% { opacity: 0.45; transform: translateY(0); }
             50%      { opacity: 1; transform: translateY(-5px) scale(1.08); filter: saturate(1.1) brightness(1.1); }
         }
+
+        /* Foldable-first responsive polish */
+        :root {
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+        }
+        #app-shell { padding: 0; }
+        #game-canvas { width: 100%; height: 100%; }
+        .pointer-events-none.fixed.top-0 {
+            padding-top: calc(0.75rem + var(--safe-top));
+            padding-left: calc(0.75rem + var(--safe-left));
+            padding-right: calc(0.75rem + var(--safe-right));
+        }
+        #coin-slot-unit { left: calc(16px + var(--safe-left)); bottom: calc(20px + var(--safe-bottom)); }
+        #ticket-slot-unit { right: calc(16px + var(--safe-right)); bottom: calc(20px + var(--safe-bottom)); }
+        #ball-window-unit { right: calc(16px + var(--safe-right)); bottom: calc(112px + var(--safe-bottom)); }
+        button, #coin-slot-unit { touch-action: manipulation; }
+        button:focus-visible, input:focus-visible {
+            outline: 2px solid #67e8f9;
+            outline-offset: 3px;
+        }
+        #flex-status-badge { white-space: nowrap; }
+        @media (orientation: landscape) and (min-width: 700px) {
+            #score-popup { top: 30%; }
+            #swipe-hint { bottom: calc(18px + var(--safe-bottom)); }
+            #coin-slot-unit, #ticket-slot-unit { transform: scale(.9); transform-origin: bottom; }
+            #ball-window-unit { transform: scale(.9); transform-origin: bottom right; }
+            #live-scoreboard-ticker { top: calc(66px + var(--safe-top)) !important; }
+        }
+        @media (horizontal-viewport-segments: 2) {
+            #flex-status-badge { display: inline-flex; }
+        }
+        @media (max-width: 430px) {
+            .glass-pill { backdrop-filter: blur(16px); }
+            #ball-window-unit { width: 50px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: .01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+                transition-duration: .01ms !important;
+            }
+        }
+
     </style>
 </head>
 <body>
@@ -1083,31 +1130,53 @@
            ========================================================= */
         let manualOverride = false;
 
+        let isBookPosture = false;
+
         function detectFoldState() {
-            let detected = false;
+            let horizontalHinge = false;
+            isBookPosture = false;
             try {
-                // 1. Visual Viewport Segments API (gives exact hinge coordinate)
-                if (window.visualViewport && window.visualViewport.segments && window.visualViewport.segments.length >= 2) {
-                    const segs = window.visualViewport.segments;
-                    if (Math.abs(segs[0].top - segs[1].top) > 10) {
-                        detected = true;
-                        hingeY = segs[1].top;
+                let segments = [];
+                if (window.getWindowSegments) {
+                    segments = window.getWindowSegments();
+                } else if (window.visualViewport && window.visualViewport.segments) {
+                    segments = window.visualViewport.segments;
+                }
+
+                if (segments && segments.length >= 2) {
+                    const a = segments[0];
+                    const b = segments[1];
+                    const ax = Number(a.left ?? a.x ?? 0);
+                    const ay = Number(a.top ?? a.y ?? 0);
+                    const aw = Number(a.width ?? 0);
+                    const ah = Number(a.height ?? 0);
+                    const bx = Number(b.left ?? b.x ?? 0);
+                    const by = Number(b.top ?? b.y ?? 0);
+                    const bw = Number(b.width ?? 0);
+                    const bh = Number(b.height ?? 0);
+
+                    // Two vertically stacked panes: the hinge runs horizontally.
+                    if (Math.abs(ay - by) > Math.abs(ax - bx)) {
+                        horizontalHinge = true;
+                        // The hinge is the boundary between the two viewport segments.
+                        hingeY = Math.min(ay + ah, by + bh);
+                    } else {
+                        // Book posture: two panes side-by-side. Keep the game in its
+                        // normal layout rather than pretending the hinge is horizontal.
+                        isBookPosture = true;
                     }
-                }
-                // 2. CSS Media Query: vertical-viewport-segments
-                else if (window.matchMedia && window.matchMedia('(vertical-viewport-segments: 2)').matches) {
-                    detected = true;
+                } else if (window.matchMedia &&
+                    window.matchMedia('(horizontal-viewport-segments: 2)').matches) {
+                    horizontalHinge = true;
                     hingeY = H * 0.5;
-                }
-                // 3. Device Posture API (Chromium / Samsung Internet foldable support)
-                else if (navigator.devicePosture && navigator.devicePosture.type === 'folded') {
-                    detected = true;
+                } else if (navigator.devicePosture &&
+                    navigator.devicePosture.type === 'folded') {
+                    horizontalHinge = true;
                     hingeY = H * 0.5;
                 }
             } catch (_) {}
-            return detected;
+            return horizontalHinge;
         }
-
         function syncFoldModeFromHardware() {
             if (manualOverride) return;
             const folded = detectFoldState();
@@ -1140,13 +1209,15 @@
         // Listen for hardware fold/unfold changes automatically
         if (window.matchMedia) {
             try {
-                const segMq = window.matchMedia('(vertical-viewport-segments: 2)');
                 const onSegChange = () => {
                     manualOverride = false;
                     syncFoldModeFromHardware();
                 };
-                if (segMq.addEventListener) segMq.addEventListener('change', onSegChange);
-                else if (segMq.addListener) segMq.addListener(onSegChange);
+                ['(horizontal-viewport-segments: 2)', '(vertical-viewport-segments: 2)'].forEach((query) => {
+                    const mq = window.matchMedia(query);
+                    if (mq.addEventListener) mq.addEventListener('change', onSegChange);
+                    else if (mq.addListener) mq.addListener(onSegChange);
+                });
             } catch (_) {}
         }
 
@@ -1303,6 +1374,7 @@
             const py = e.clientY - rect.top;
             if (py < (isTabletopMode ? hingeY : H * 0.48)) return;
             isDragging = true;
+            try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
             dragStart = { x: px, y: py, t: performance.now() };
             dragCurrent = { x: px, y: py };
             sound.ensure();
@@ -1329,8 +1401,9 @@
                 swipeHintEl.style.opacity = '0';
             }
 
-            const powerBoost = Math.min(1.65, Math.max(0.75, 195 / dt));
-            const rawVy = (dy / H) * 0.095 * powerBoost;
+            const powerBoost = Math.min(1.8, Math.max(0.72, 205 / dt));
+            const playHeight = Math.max(1, H - (isTabletopMode ? hingeY : H * 0.48));
+            const rawVy = (dy / playHeight) * 0.095 * powerBoost;
             const rawVx = (dx / W) * 0.088 * powerBoost;
 
             ball.vy = Math.max(-0.036, Math.min(-0.0155, rawVy));
@@ -1342,6 +1415,7 @@
             updateHUD();
             sound.startRollHum();
             sound.playWoodClack(0.5);
+            triggerHaptic(10);
         }
 
         canvas.addEventListener('pointerdown', onPointerDown);
@@ -1955,7 +2029,17 @@
             requestAnimationFrame(renderLoop);
         }
 
-        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('resize', resizeCanvas, { passive: true });
+        window.addEventListener('orientationchange', () => {
+            manualOverride = false;
+            setTimeout(() => { resizeCanvas(); syncFoldModeFromHardware(); }, 120);
+        }, { passive: true });
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', () => {
+                resizeCanvas();
+                syncFoldModeFromHardware();
+            }, { passive: true });
+        }
         window.onload = function () {
             resizeCanvas();
             updateHUD();
